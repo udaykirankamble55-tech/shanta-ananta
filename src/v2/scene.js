@@ -1,0 +1,225 @@
+// v2 WebGL scene: packed colour+depth media, real depth parallax, depth-occluded typography,
+// holographic edge scan, transitions, dusk grade, grain.
+
+const VERT = `attribute vec2 p; varying vec2 vUv; void main(){ vUv=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
+
+const FRAG = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D uA, uB, uT;
+uniform vec4 uCA, uDA, uCB, uDB;      // colour / depth sub-rects inside the packed textures (x,y,w,h, bottom-left origin)
+uniform vec2 uRes, uSA, uSB, uPar, uC;
+uniform float uZA, uZB, uP, uMode, uTime, uDim, uHolo, uScan, uScanOn, uFade, uDusk, uDepthK, uTextD, uTextOn, uVel;
+
+float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.03; a*=.5; } return v; }
+float luma(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
+
+// cover-fit a screen uv into 0..1 image uv
+vec2 cover(vec2 uv, vec2 ts, float z){
+  float rs=uRes.x/uRes.y, rt=ts.x/ts.y;
+  vec2 s = rs>rt ? vec2(1., rt/rs) : vec2(rs/rt, 1.);
+  s/=z; return (1.-s)*.5 + uv*s;
+}
+vec2 sub(vec2 iuv, vec4 r){ return r.xy + clamp(iuv, .001, .999)*r.zw; }
+
+// sample a layer with depth parallax; returns colour, writes depth
+vec3 layer(sampler2D t, vec4 rc, vec4 rd, vec2 ts, float z, vec2 uv, out float d){
+  vec2 iuv = cover(uv, ts, z);
+  float d0 = texture2D(t, sub(iuv, rd)).r;
+  vec2 off = uPar * (d0 - .45) * uDepthK;
+  vec2 iuv2 = iuv + off;
+  d = texture2D(t, sub(iuv2, rd)).r;
+  iuv2 = iuv + uPar * (d - .45) * uDepthK;
+  return texture2D(t, sub(iuv2, rc)).rgb;
+}
+vec3 A(vec2 uv, out float d){ return layer(uA, uCA, uDA, uSA, uZA, uv, d); }
+vec3 B(vec2 uv, out float d){ return layer(uB, uCB, uDB, uSB, uZB, uv, d); }
+
+float edgeA(vec2 uv){
+  vec2 t=1.5/uRes; float d;
+  float tl=luma(A(uv+vec2(-t.x,t.y),d)), tc=luma(A(uv+vec2(0.,t.y),d)), tr=luma(A(uv+vec2(t.x,t.y),d));
+  float ml=luma(A(uv+vec2(-t.x,0.),d)), mr=luma(A(uv+vec2(t.x,0.),d));
+  float bl=luma(A(uv+vec2(-t.x,-t.y),d)), bc=luma(A(uv+vec2(0.,-t.y),d)), br=luma(A(uv+vec2(t.x,-t.y),d));
+  float gx=-tl-2.*ml-bl+tr+2.*mr+br, gy=-tl-2.*tc-tr+bl+2.*bc+br;
+  return smoothstep(.10,.42,length(vec2(gx,gy)));
+}
+
+void main(){
+  vec2 uv=vUv; float asp=uRes.x/uRes.y, p=uP; int mode=int(uMode+.5);
+  float dA, dB, depth;
+  vec3 col;
+  if(mode==0){ col=A(uv,dA); depth=dA; }
+  else if(mode==1){
+    float n=fbm(vec2(uv.x*1.6*asp, uv.y*2.6)+vec2(uTime*.05,-uTime*.08));
+    float f=n*.55+uv.y*.55, t=p*1.35-.15, rev=smoothstep(f+.06,f-.1,t);
+    vec3 a=A(uv,dA), b=B(uv,dB); col=mix(a,b,rev); depth=mix(dA,dB,rev);
+    float glow=exp(-pow((t-f)/.09,2.));
+    col=mix(col, vec3(.93,.94,.95), clamp(glow*.85+sin(p*3.14159)*.38,0.,1.));
+  } else if(mode==2){
+    vec2 d2=(uv-uC)*vec2(asp,1.); float d=length(d2); vec3 warm=vec3(1.,.95,.86);
+    if(p<.5){ float k=smoothstep(0.,.5,p); float L=clamp(k*2.2-d*1.1*(1.-k),0.,1.);
+      col=mix(A(uv,dA),warm,L)+warm*exp(-d*6.)*k*.8; depth=dA; }
+    else { float k=smoothstep(.5,1.,p); float W=clamp((1.-k)*1.6-d*.35,0.,1.); col=mix(B(uv,dB),warm,W); depth=dB; }
+  } else if(mode==3){
+    float e=mix(-.3,1.3,p), d=uv.x+(uv.y-.5)*.22-e, band=1.-smoothstep(0.,.16,abs(d));
+    vec2 off=vec2(-d*.35*band, d*.04*band);
+    vec3 a=A(uv+off,dA), b=B(uv+off,dB); float m=smoothstep(.003,-.003,d);
+    col=mix(a,b,m); depth=mix(dA,dB,m);
+    col+=band*.05+exp(-pow(d/.0025,2.))*.55+exp(-pow((d+.05)/.002,2.))*.18;
+  } else if(mode==4){
+    vec2 d2=(uv-uC)*vec2(asp,1.); float d=length(d2), r=p*p*1.6*max(asp,1.), edge=d-r;
+    float ring=exp(-pow(edge/.018,2.)); vec2 dir=normalize(d2+1e-5);
+    vec3 a=A(uv,dA), b=B(uv-dir*ring*.012,dB); float m=smoothstep(-.006,.006,edge);
+    col=mix(b,a,m); depth=mix(dB,dA,m); col+=ring*.1+exp(-pow(edge/.002,2.))*.25;
+    col=mix(col,col*.55,smoothstep(0.,.5,edge)*p*.6);
+  } else {
+    float q=p*p*(3.-2.*p);
+    vec3 a=A(uv+vec2(q*.28,0.),dA), b=B(uv-vec2((1.-q)*.18,0.),dB);
+    float m=smoothstep(1.-q+.002,1.-q-.002,1.-uv.x);
+    col=mix(a*(1.-q*.55),b,1.-m); depth=mix(dA,dB,1.-m);
+    col+=exp(-pow((uv.x-(1.-q))/.002,2.))*.35*(1.-abs(q*2.-1.));
+  }
+
+  float ytop=1.-uv.y;
+  // depth fog: far planes lift toward mist, gives air between layers
+  col = mix(col, vec3(.86,.89,.92), (1.-smoothstep(.0,.35,depth))*.06);
+
+  // holographic scan
+  col = mix(col, col*.66*vec3(.88,.96,1.), uDim);
+  if(uHolo>.001 || uScanOn>.001){
+    float scanned=smoothstep(uScan+.012,uScan-.012,ytop);
+    vec3 holo=vec3(.45,.9,1.);
+    col += holo*edgeA(uv)*uHolo*scanned*.85;
+    // depth contour lines: topographic bands of the real geometry
+    float bands = abs(fract(depth*22.)-.5);
+    col += holo*smoothstep(.06,.0,bands)*.22*uHolo*scanned;
+    col += holo*(exp(-pow((ytop-uScan)/.0028,2.))*1.2 + exp(-pow((ytop-uScan)/.06,2.))*.18)*uScanOn;
+  }
+
+  // dusk grade
+  if(uDusk>.001){
+    float l=luma(col);
+    vec3 dk=col*vec3(.40,.50,.74)+vec3(.01,.015,.04)+vec3(1.,.62,.34)*smoothstep(.45,.95,l)*.35;
+    dk=mix(dk, dk+vec3(.55,.28,.12)*.55, exp(-pow((ytop-.2)/.09,2.)));
+    dk=mix(dk, vec3(.10,.13,.26)+col*.15, smoothstep(.22,.0,ytop)*.6);
+    col=mix(col,dk,uDusk);
+  }
+
+  // depth-occluded typography (text texture: alpha = coverage, g = text depth, b = tint)
+  if(uTextOn>.001){
+    vec2 tuv = vec2(uv.x, 1.-uv.y);
+    tuv.y += uVel*.004*sin(uv.x*3.14159);
+    vec4 tx = texture2D(uT, tuv);
+    float td = tx.g;
+    float vis = smoothstep(depth-.012, depth+.012, td);
+    vec3 tint = mix(vec3(.955,.93,.89), vec3(.93,.80,.55), step(.5,tx.b));
+    tint = mix(tint, vec3(.55,.92,1.), step(.85,tx.b));
+    float a = tx.a*vis*uTextOn;
+    // slight atmospheric pull so the letters sit inside the air of the scene
+    vec3 tcol = mix(tint, col, .08 + (1.-smoothstep(.0,.4,td))*.06);
+    col = mix(col, tcol, a);
+  }
+
+  float v=smoothstep(1.25,.25,length((uv-.5)*vec2(asp*.9,1.)));
+  col*=mix(.8,1.,v);
+  col+=(hash(uv*uRes+fract(uTime)*91.7)-.5)*.03;
+  col=mix(vec3(.071,.067,.059),col,uFade);
+  gl_FragColor=vec4(col,1.);
+}`;
+
+export class Scene {
+  constructor(canvas) {
+    this.canvas = canvas;
+    const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) throw new Error('WebGL unavailable');
+    this.gl = gl;
+    const mk = (t, s) => { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh)); return sh; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, mk(gl.VERTEX_SHADER, VERT)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+    gl.useProgram(pr);
+    const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
+    this.u = {};
+    for (const n of ['uA', 'uB', 'uT', 'uCA', 'uDA', 'uCB', 'uDB', 'uRes', 'uSA', 'uSB', 'uPar', 'uC', 'uZA', 'uZB', 'uP', 'uMode', 'uTime', 'uDim', 'uHolo', 'uScan', 'uScanOn', 'uFade', 'uDusk', 'uDepthK', 'uTextD', 'uTextOn', 'uVel'])
+      this.u[n] = gl.getUniformLocation(pr, n);
+    this.tex = [this._tex(), this._tex(), this._tex()];
+    gl.uniform1i(this.u.uA, 0); gl.uniform1i(this.u.uB, 1); gl.uniform1i(this.u.uT, 2);
+    this.bound = [null, null, null];
+    this.s = { A: null, B: null, zA: 1.04, zB: 1.04, mode: 0, p: 0, c: [.5, .5], par: [0, 0], dim: 0, holo: 0, scan: 1, scanOn: 0, fade: 1, dusk: 0, depthK: 0.06, textD: 0.4, textOn: 0, vel: 0 };
+    this.resize();
+  }
+  _tex() {
+    const gl = this.gl, t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([18, 17, 15, 255]));
+    return t;
+  }
+  resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 1.75);
+    this.W = innerWidth; this.H = this.canvas.clientHeight || innerHeight;
+    let w = Math.round(this.W * dpr), h = Math.round(this.H * dpr);
+    const k = Math.min(1, 2560 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+    this.canvas.width = w; this.canvas.height = h; this.gl.viewport(0, 0, w, h);
+  }
+  upload(slot, src, key, rgba) {
+    const gl = this.gl;
+    if (!src) return;
+    const b = this.bound[slot];
+    if (b && b.key === key && b.src === src) return;
+    gl.activeTexture(gl.TEXTURE0 + slot); gl.bindTexture(gl.TEXTURE_2D, this.tex[slot]);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, slot !== 2);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, rgba ? gl.RGBA : gl.RGB, rgba ? gl.RGBA : gl.RGB, gl.UNSIGNED_BYTE, src); } catch (e) { return; }
+    this.bound[slot] = { key, src };
+  }
+  // project a normalised image point (0..1 top-left) of layer A to screen px, using its depth for parallax
+  project(nx, ny, d = 0.45, layer = 'A') {
+    const s = this.s, m = layer === 'A' ? s.A : s.B; if (!m) return null;
+    const rs = this.W / this.H, rt = m.w / m.h;
+    let sx, sy; if (rs > rt) { sx = 1; sy = rt / rs; } else { sx = rs / rt; sy = 1; }
+    const z = layer === 'A' ? s.zA : s.zB; sx /= z; sy /= z;
+    const r = m.rect || [0, 0, 1, 1];
+    const tu = (nx - r[0]) / r[2] - s.par[0] * (d - .45) * s.depthK;
+    const tv = (ny - r[1]) / r[3] + s.par[1] * (d - .45) * s.depthK;
+    const x = (tu - (1 - sx) * .5) / sx, y = (tv - (1 - sy) * .5) / sy;
+    return { x: x * this.W, y: y * this.H, inside: x > .01 && x < .99 && y > .02 && y < .98 };
+  }
+  render(t) {
+    const gl = this.gl, s = this.s, u = this.u;
+    for (const [i, m] of [[0, s.A], [1, s.mode ? s.B : null]]) {
+      if (!m) continue;
+      this.upload(i, m.source(), m.version);
+      const v = i === 0 ? ['uCA', 'uDA', 'uSA'] : ['uCB', 'uDB', 'uSB'];
+      gl.uniform4fv(u[v[0]], m.crect); gl.uniform4fv(u[v[1]], m.drect); gl.uniform2f(u[v[2]], m.w, m.h);
+    }
+    if (s.text) this.upload(2, s.text.canvas, s.text.version, true);
+    for (let i = 0; i < 3; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); }
+    gl.uniform2f(u.uRes, this.canvas.width, this.canvas.height);
+    gl.uniform2f(u.uPar, s.par[0], s.par[1]); gl.uniform2f(u.uC, s.c[0], 1 - s.c[1]);
+    gl.uniform1f(u.uZA, s.zA); gl.uniform1f(u.uZB, s.zB); gl.uniform1f(u.uP, s.p); gl.uniform1f(u.uMode, s.mode);
+    gl.uniform1f(u.uTime, t); gl.uniform1f(u.uDim, s.dim); gl.uniform1f(u.uHolo, s.holo); gl.uniform1f(u.uScan, s.scan);
+    gl.uniform1f(u.uScanOn, s.scanOn); gl.uniform1f(u.uFade, s.fade); gl.uniform1f(u.uDusk, s.dusk);
+    gl.uniform1f(u.uDepthK, s.depthK); gl.uniform1f(u.uTextD, s.textD); gl.uniform1f(u.uTextOn, s.textOn); gl.uniform1f(u.uVel, s.vel);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+}
+
+// A packed still: colour on top (W x H), depth below at half size (left half).
+export class PackedStill {
+  constructor(url, w = 1600, h = 900) {
+    this.url = url; this.w = w; this.h = h; this.version = 1; this.rect = [0, 0, 1, 1];
+    const H = h * 1.5; // texture height
+    // bottom-left origin rects (texture is flipped on upload)
+    this.crect = [0, (H - h) / H, 1, h / H];
+    this.drect = [0, 0, 0.5, (h / 2) / H];
+  }
+  load() { return new Promise((res, rej) => { const i = new Image(); i.onload = () => { this.img = i; this.version++; res(this); }; i.onerror = rej; i.src = this.url; }); }
+  source() { return this.img || null; }
+}

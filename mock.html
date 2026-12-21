@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Shanta Ananta hero mockup</title>
+  <meta name="claude:search" content="Interactive hero mockup for a luxury villa website. Move the mouse to tilt the aerial scene in real depth while the estate name sits behind the building and architectural dimension lines are drawn over it. Cinematic, editorial and technical in style." />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <canvas id="bp"></canvas>
+
+  <div class="frame" aria-hidden="true">
+    <i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
+    <i class="reg reg--t"></i><i class="reg reg--b"></i>
+  </div>
+
+  <header class="bar">
+    <a class="mark" href="#">
+      <span class="mark__name">SHANTA ANANTA</span>
+      <span class="mark__sub mono">Private estates · Hyderabad</span>
+    </a>
+    <p class="bar__ch mono"><b>01</b><span>/07</span> The ridge</p>
+    <div class="bar__r">
+      <button class="ghost mono">Sound <i class="wave"></i></button>
+      <button class="gold-pill">Private viewing</button>
+    </div>
+  </header>
+
+  <p class="side mono" aria-hidden="true">17.2934° N&nbsp;&nbsp;&nbsp;78.2611° E&nbsp;&nbsp;&nbsp;Elev 600 m&nbsp;&nbsp;&nbsp;Plot 01 of 01</p>
+
+  <p class="eyebrow-wide"><span class="tick"></span>Live above the mist<span class="tick"></span></p>
+  <h1 class="sr">Shanta Ananta</h1>
+
+  <section class="lower">
+    <div class="lower__l">
+      <p class="mono kicker"><b>4.2</b> acres&nbsp;&nbsp;·&nbsp;&nbsp;<b>1</b> residence&nbsp;&nbsp;·&nbsp;&nbsp;<b>5</b> suites</p>
+      <p class="lede">One residence on a granite ridge outside Hyderabad, built around a boulder that was here first. The morning fog settles below the lawn.</p>
+    </div>
+    <div class="lower__c">
+      <span class="mono">Scroll to descend</span>
+      <i class="rail"><i></i></i>
+      <span class="mono fr">Fr <b id="fr">000</b> / 382</span>
+    </div>
+    <div class="lower__r">
+      <button class="cta"><span class="cta__t">Request a private viewing</span><span class="cta__i">↗</span></button>
+      <span class="mono">By appointment · sunrise visits</span>
+    </div>
+  </section>
+
+  <div class="hud mono" aria-hidden="true">
+    <div class="hud__l"><span>Alt <b>142</b> m</span><span>Vz <b>0.0</b> m/s</span><span class="holo">Range <b id="rng">—</b></span></div>
+    <div class="hud__r">
+      <svg class="dial" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" /><g class="dial__ticks"></g><path class="dial__n" d="M32 8 L35 32 L32 36 L29 32Z" /><text x="32" y="60" text-anchor="middle">N</text></svg>
+      <span>Hdg <b>042°</b></span>
+    </div>
+  </div>
+
+  <div id="reticle" aria-hidden="true"><i class="r-h"></i><i class="r-v"></i><i class="r-c"></i><span id="rlbl"></span></div>
+  <script type="module" src="/src/v2/mock.js"></script>
+</body>
+</html>
