@@ -54,13 +54,13 @@ const TOTAL = acc, SEG = Object.fromEntries(SEGMENTS.map(s => [s.id, s]));
 
 // words set inside each scene, hidden behind real geometry by depth
 const WORDS = {
-  hero:   { text: 'SHANTA ANANTA', at: [0.5, 0.315], from: 0.64, depth: 0.3, fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, tint: 0 },
+  hero:   { text: 'SHANTA  ANANTA', at: [0.5, 0.315], from: 0.64, depth: 0.3, fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, tint: 0 },
   court:  { text: 'ARRIVE', at: [0.5, 0.45], from: 0.78, depth: 0.42, fit: 0.6, tracking: 0.08, spread: 0.2, tint: 0 },
   atrium: { text: 'ORIGIN', at: [0.5, 0.34], from: 0.72, depth: 0.4, fit: 0.66, tracking: 0.08, spread: 0.2, tint: 0 },
   living: { text: 'MORNINGS', at: [0.53, 0.6], from: 0.95, depth: 0.42, fit: 0.66, tracking: 0.06, spread: 0.18, tint: 0.33 },
   dining: { text: 'GATHER', at: [0.3, 0.6], from: 0.95, depth: 0.5, fit: 0.44, tracking: 0.08, spread: 0.2, tint: 0.33 },
   suite:  { text: 'STILLNESS', at: [0.56, 0.62], from: 0.95, depth: 0.5, fit: 0.7, tracking: 0.05, spread: 0.18, tint: 0 },
-  finale: { text: 'SHANTA ANANTA', at: [0.5, 0.3], from: 0.64, depth: 0.3, fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, tint: 0.6 },
+  finale: { text: 'SHANTA  ANANTA', at: [0.5, 0.3], from: 0.64, depth: 0.3, fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, tint: 0.6 },
 };
 if (MOBILE) {
   WORDS.hero = { ...WORDS.hero, text: 'SHANTA', at: [0.5, 0.185], from: 0.5, fit: 0.78, maxCap: 1, lines2: 'ANANTA', gap: 0.075 };
@@ -350,7 +350,7 @@ function director(time) {
   if (activePois) poiSets[activePois].forEach(t => {
     const q = scene.project(t.at[0], t.at[1], 0.5); if (!q) return;
     t.el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`;
-    const inCaption = q.y > scene.H * 0.72 && (q.x < Math.min(560, scene.W * 0.55) || scene.W < 760);
+    const inCaption = q.y > scene.H * 0.7;
     t.el.style.visibility = q.inside && !inCaption && q.y > 90 ? 'visible' : 'hidden';
     const need = scene.W < 700 ? 190 : 250;
     const flip = t.left ? q.x > need : scene.W - q.x < need;
