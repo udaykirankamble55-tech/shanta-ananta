@@ -6,21 +6,34 @@ const FRAG = `
 precision highp float;
 varying vec2 vUv;
 uniform sampler2D uA, uA2, uT;
-uniform vec2 uRes, uSize, uFocus, uPar, uC;
-uniform float uZoom, uFrac, uDepthK, uBlur, uExpo, uDusk, uTextOn, uFade, uTime, uVel;
+uniform vec2 uRes, uSize, uFocus, uPar, uC, uSizeB, uFocusB;
+uniform float uZoom, uFrac, uDepthK, uBlur, uExpo, uDusk, uTextOn, uFade, uTime, uVel, uZoomB, uX;
 const vec4 CR = vec4(0., 1./3., 1., 2./3.);   // colour rect (bottom-left origin after flip)
 const vec4 DR = vec4(0., 0., .5, 1./3.);       // depth rect
 
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float luma(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
 vec2 sub(vec2 iuv, vec4 r){ return r.xy + clamp(iuv,.0015,.9985)*r.zw; }
-vec2 cover(vec2 uv){
-  float rs=uRes.x/uRes.y, rt=uSize.x/uSize.y;
+vec2 coverG(vec2 uv, vec2 size, float zoom, vec2 focus){
+  float rs=uRes.x/uRes.y, rt=size.x/size.y;
   vec2 s = rs>rt ? vec2(1., rt/rs) : vec2(rs/rt, 1.);
-  s/=uZoom; return (1.-s)*uFocus + uv*s;
+  s/=zoom; return (1.-s)*focus + uv*s;
+}
+vec2 cover(vec2 uv){ return coverG(uv, uSize, uZoom, uFocus); }
+vec3 layerB(vec2 uv, out float d){
+  vec2 iuv = coverG(uv, uSizeB, uZoomB, uFocusB);
+  d = texture2D(uA2, sub(iuv, DR)).r;
+  return texture2D(uA2, sub(iuv + uPar*(d-.45)*uDepthK, CR)).rgb;
 }
 float depthAt(vec2 iuv){ return mix(texture2D(uA, sub(iuv,DR)).r, texture2D(uA2, sub(iuv,DR)).r, uFrac); }
-vec3 colAt(vec2 iuv){ return mix(texture2D(uA, sub(iuv,CR)).rgb, texture2D(uA2, sub(iuv,CR)).rgb, uFrac); }
+vec3 colAt(vec2 iuv){
+  vec2 cu = sub(iuv,CR);
+  vec3 c = mix(texture2D(uA, cu).rgb, texture2D(uA2, cu).rgb, uFrac);
+  // light unsharp mask: keeps the upscaled frames crisp
+  vec2 px = vec2(1./1440., 1./1215.);
+  vec3 n = (texture2D(uA, cu+vec2(px.x,0.)).rgb + texture2D(uA, cu-vec2(px.x,0.)).rgb + texture2D(uA, cu+vec2(0.,px.y)).rgb + texture2D(uA, cu-vec2(0.,px.y)).rgb)*.25;
+  return clamp(c + (c - n)*.45, 0., 1.);
+}
 vec3 scene(vec2 uv, out float d){
   vec2 iuv = cover(uv);
   float d0 = depthAt(iuv);
@@ -33,6 +46,7 @@ void main(){
   vec2 uv = vUv; float asp = uRes.x/uRes.y;
   float depth;
   vec3 col = scene(uv, depth);
+  if(uX > .001){ float dB; vec3 cB = layerB(uv, dB); col = mix(col, cB, uX); depth = mix(depth, dB, uX); }
   // radial motion blur toward the push point (zoom-through) + vertical streak from scroll speed
   if(uBlur > .001 || abs(uVel) > .001){
     vec3 acc = col; float wsum = 1.;
@@ -93,10 +107,11 @@ export class GL {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['uA', 'uA2', 'uT', 'uRes', 'uSize', 'uFocus', 'uPar', 'uC', 'uZoom', 'uFrac', 'uDepthK', 'uBlur', 'uExpo', 'uDusk', 'uTextOn', 'uFade', 'uTime', 'uVel']) this.u[n] = gl.getUniformLocation(pr, n);
+    for (const n of ['uA', 'uA2', 'uT', 'uRes', 'uSize', 'uFocus', 'uPar', 'uC', 'uZoom', 'uFrac', 'uDepthK', 'uBlur', 'uExpo', 'uDusk', 'uTextOn', 'uFade', 'uTime', 'uVel', 'uSizeB', 'uFocusB', 'uZoomB', 'uX']) this.u[n] = gl.getUniformLocation(pr, n);
     this.tex = [0, 1, 2].map(() => this._tex());
     gl.uniform1i(this.u.uA, 0); gl.uniform1i(this.u.uA2, 1); gl.uniform1i(this.u.uT, 2);
     this.keys = [null, null, null];
+    this.cache = new Map(); this.uploadsThisFrame = 0;
     this.s = { a: null, a2: null, frac: 0, w: 1920, h: 1080, zoom: 1, focus: [.5, .5], par: [0, 0], c: [.5, .5], depthK: .03, blur: 0, expo: 0, dusk: 0, textOn: 0, fade: 1, vel: 0, text: null, textKey: 0 };
     this.resize();
   }
@@ -109,11 +124,29 @@ export class GL {
     return t;
   }
   resize() {
-    const dpr = Math.min(devicePixelRatio || 1, 1.6) * (this.scale || 1);
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
     this.W = innerWidth; this.H = this.canvas.clientHeight || innerHeight;
     let w = Math.round(this.W * dpr), h = Math.round(this.H * dpr);
     const k = Math.min(1, 2880 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
     this.canvas.width = w; this.canvas.height = h; this.gl.viewport(0, 0, w, h);
+  }
+  // frames live in a small texture cache so scrolling only binds, it never re-uploads
+  frameTex(fr) {
+    if (!fr) return null;
+    let e = this.cache.get(fr.key);
+    if (e) { e.t = performance.now(); return e.tex; }
+    if (this.uploadsThisFrame >= 3) return null;
+    this.uploadsThisFrame++;
+    const gl = this.gl, tex = this._tex();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, fr.bm);
+    this.cache.set(fr.key, { tex, t: performance.now() });
+    if (this.cache.size > 40) {
+      const old = [...this.cache.entries()].sort((a, b) => a[1].t - b[1].t).slice(0, this.cache.size - 40);
+      for (const [k, v] of old) { gl.deleteTexture(v.tex); this.cache.delete(k); }
+    }
+    return tex;
   }
   _up(slot, src, key, flip = true) {
     if (!src || this.keys[slot] === key) return;
@@ -144,16 +177,22 @@ export class GL {
   }
   render(t) {
     const gl = this.gl, s = this.s, u = this.u;
-    if (s.a) this._up(0, s.a.bm, s.a.key);
-    if (s.a2) this._up(1, s.a2.bm, s.a2.key); else if (s.a) this._up(1, s.a.bm, s.a.key);
+    this.uploadsThisFrame = 0;
+    let tA = this.frameTex(s.a), tA2 = s.a2 ? this.frameTex(s.a2) : null;
+    if (tA) this.lastA = tA; else tA = this.lastA;
+    let frac = s.frac;
+    if (!tA2) { tA2 = tA; frac = 0; }
     if (s.text) this._up(2, s.text.canvas, s.text.version, false);
-    for (let i = 0; i < 3; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tA || this.tex[0]);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tA2 || this.tex[1]);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.tex[2]);
     gl.uniform2f(u.uRes, this.canvas.width, this.canvas.height);
     gl.uniform2f(u.uSize, s.w, s.h);
     gl.uniform2f(u.uFocus, s.focus[0], 1 - s.focus[1]);
     gl.uniform2f(u.uPar, s.par[0], s.par[1]);
     gl.uniform2f(u.uC, s.c[0], 1 - s.c[1]);
-    gl.uniform1f(u.uZoom, s.zoom); gl.uniform1f(u.uFrac, s.a2 ? s.frac : 0); gl.uniform1f(u.uDepthK, s.depthK);
+    gl.uniform1f(u.uZoom, s.zoom); gl.uniform1f(u.uFrac, s.x > 0 ? 0 : frac); gl.uniform1f(u.uDepthK, s.depthK);
+    gl.uniform2f(u.uSizeB, s.wB || s.w, s.hB || s.h); gl.uniform2f(u.uFocusB, (s.focusB || [.5, .5])[0], 1 - (s.focusB || [.5, .5])[1]); gl.uniform1f(u.uZoomB, s.zoomB || 1); gl.uniform1f(u.uX, s.x || 0);
     gl.uniform1f(u.uBlur, s.blur); gl.uniform1f(u.uExpo, s.expo); gl.uniform1f(u.uDusk, s.dusk);
     gl.uniform1f(u.uTextOn, s.textOn); gl.uniform1f(u.uFade, s.fade); gl.uniform1f(u.uTime, t); gl.uniform1f(u.uVel, s.vel);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

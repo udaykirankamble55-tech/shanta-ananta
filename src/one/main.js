@@ -25,17 +25,17 @@ let TRACK = null;
 const T = [
   { id: 'hero', len: 110, kind: 'hold', seq: 'drone', sc: 1, scene: 'The ridge', bars: 'wide', subs: [[0, 1, 'A single private residence on a granite ridge outside Hyderabad.']] },
   { id: 'drone', len: 560, kind: 'seq', seq: 'drone', sc: 1, scene: 'The ridge', bars: 'wide', subs: [[0.06, 0.46, 'Six hundred metres up, the morning fog settles below the lawn.'], [0.5, 1, 'The house is drawn around a boulder that was here first.']] },
-  { id: 'z1', len: 60, kind: 'zt', A: { seq: 'drone', c: [0.69, 0.5] }, B: { seq: 'court', c: [0.505, 0.45] }, sc: 2, scene: 'Arrival', bars: 'slim' },
+  { id: 'z1', len: 80, kind: 'zt', A: { seq: 'drone', c: [0.69, 0.5] }, B: { seq: 'court', c: [0.505, 0.45] }, sc: 2, scene: 'Arrival', bars: 'slim' },
   { id: 'court', len: 280, kind: 'seq', seq: 'court', word: 'court', sc: 2, scene: 'Arrival', bars: 'slim', subs: [[0.08, 1, 'Stepping stones over still water. Bronze doors, five metres tall.']] },
-  { id: 'z2', len: 55, kind: 'zt', A: { seq: 'court', c: [0.505, 0.5] }, B: { still: 'atrium', c: [0.5, 0.14] }, sc: 3, scene: 'The atrium', bars: 'slim' },
+  { id: 'z2', len: 80, kind: 'zt', A: { seq: 'court', c: [0.505, 0.5] }, B: { still: 'atrium', c: [0.5, 0.14] }, sc: 3, scene: 'The atrium', bars: 'slim' },
   { id: 'atrium', len: 210, kind: 'still', still: 'atrium', zoom: [1.14, 1.025], word: 'atrium', sc: 3, scene: 'The atrium', bars: 'slim', subs: [[0.06, 1, 'Deccan granite, about 2.5 billion years old. The roof stays open to the sky.']] },
-  { id: 'z3', len: 55, kind: 'zt', A: { still: 'atrium', c: [0.5, 0.12] }, B: { seq: 'living', c: [0.5, 0.38] }, sc: 4, scene: 'Living', bars: 'slim' },
+  { id: 'z3', len: 80, kind: 'zt', A: { still: 'atrium', c: [0.5, 0.12] }, B: { seq: 'living', c: [0.5, 0.38] }, sc: 4, scene: 'Living', bars: 'slim' },
   { id: 'living', len: 280, kind: 'seq', seq: 'living', word: 'living', sc: 4, scene: 'Living', bars: 'slim', subs: [[0.08, 1, 'Eighteen metres of glass, facing east over the pool.']] },
-  { id: 'z4', len: 55, kind: 'zt', A: { seq: 'living', c: [0.5, 0.35] }, B: { seq: 'dining', c: [0.3, 0.4] }, sc: 5, scene: 'Dining', bars: 'slim' },
+  { id: 'z4', len: 80, kind: 'zt', A: { seq: 'living', c: [0.5, 0.35] }, B: { seq: 'dining', c: [0.3, 0.4] }, sc: 5, scene: 'Dining', bars: 'slim' },
   { id: 'dining', len: 280, kind: 'seq', seq: 'dining', word: 'dining', sc: 5, scene: 'Dining', bars: 'slim', subs: [[0.08, 1, 'A walnut table for twelve, in light that moves across the floor all afternoon.']] },
-  { id: 'z5', len: 55, kind: 'zt', A: { seq: 'dining', c: [0.32, 0.42] }, B: { seq: 'suite', c: [0.55, 0.45] }, sc: 6, scene: 'Master suite', bars: 'slim' },
+  { id: 'z5', len: 80, kind: 'zt', A: { seq: 'dining', c: [0.32, 0.42] }, B: { seq: 'suite', c: [0.55, 0.45] }, sc: 6, scene: 'Master suite', bars: 'slim' },
   { id: 'suite', len: 280, kind: 'seq', seq: 'suite', word: 'suite', sc: 6, scene: 'Master suite', bars: 'slim', subs: [[0.08, 1, 'The master suite turns its corner of glass toward the valley.']] },
-  { id: 'z6', len: 75, kind: 'zt', A: { seq: 'suite', c: [0.55, 0.5] }, B: { still: 'ridge', c: [0.5, 0.45], pull: 1.0 }, sc: 7, scene: 'Private viewing', bars: 'wide' },
+  { id: 'z6', len: 110, kind: 'zt', A: { seq: 'suite', c: [0.55, 0.5] }, B: { still: 'ridge', c: [0.5, 0.45], pull: 1.0 }, sc: 7, scene: 'Private viewing', bars: 'wide' },
   { id: 'finale', len: 230, kind: 'still', still: 'ridge', zoom: [1.16, 1.025], dusk: true, word: 'finale', sc: 7, scene: 'Private viewing', bars: 'wide', subs: [[0, 0.3, 'And the day ends where it began, above the mist.']] },
 ];
 let acc = 0; T.forEach(s => { s.start = acc; acc += s.len; s.end = acc; });
@@ -44,11 +44,11 @@ const TOTAL = acc, byId = Object.fromEntries(T.map(s => [s.id, s]));
 // words set into the footage. at = baseline centre in the reference frame; fit = share of the screen width at that frame
 const WORDS = {
   name: { text: 'SHANTA  ANANTA', at: [0.5, 0.315], fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, clip: 'drone', title: 'name', depth: 0.34, fixedDepth: true },
-  court: { text: 'ARRIVE', at: [0.5, 0.45], fit: 0.6, tracking: 0.08, spread: 0.2, clip: 'court', title: 'word' },
+  court: { text: 'ARRIVE', depth: 0.9, fixedDepth: true, at: [0.5, 0.45], fit: 0.6, tracking: 0.08, spread: 0.2, clip: 'court', title: 'word' },
   atrium: { text: 'ORIGIN', at: [0.5, 0.34], fit: 0.66, tracking: 0.08, spread: 0.2, depth: 0.4 },
-  living: { text: 'MORNINGS', at: [0.53, 0.6], fit: 0.66, tracking: 0.06, spread: 0.18, ink: true, clip: 'living', title: 'word' },
-  dining: { text: 'GATHER', at: [0.3, 0.6], fit: 0.44, tracking: 0.08, spread: 0.2, ink: true, clip: 'dining', title: 'word' },
-  suite: { text: 'STILLNESS', at: [0.56, 0.62], fit: 0.7, tracking: 0.05, spread: 0.18, clip: 'suite', title: 'word' },
+  living: { text: 'MORNINGS', depth: 0.9, fixedDepth: true, at: [0.53, 0.6], fit: 0.66, tracking: 0.06, spread: 0.18, ink: true, clip: 'living', title: 'word' },
+  dining: { text: 'GATHER', depth: 0.9, fixedDepth: true, at: [0.3, 0.6], fit: 0.44, tracking: 0.08, spread: 0.2, ink: true, clip: 'dining', title: 'word' },
+  suite: { text: 'STILLNESS', depth: 0.9, fixedDepth: true, at: [0.56, 0.62], fit: 0.7, tracking: 0.05, spread: 0.18, clip: 'suite', title: 'word' },
   finale: { text: 'SHANTA  ANANTA', at: [0.5, 0.3], fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, depth: 0.3 },
 };
 if (MOBILE) {
@@ -66,7 +66,7 @@ const U = () => VH / 100;
 const track = $('#track');
 const layout = () => { track.style.height = `${TOTAL * U() + innerHeight}px`; };
 layout();
-const lenis = new Lenis({ lerp: reduced ? 1 : 0.085, smoothWheel: !reduced, wheelMultiplier: 0.85, touchMultiplier: 1.4 });
+const lenis = new Lenis({ lerp: reduced ? 1 : 0.1, smoothWheel: !reduced, wheelMultiplier: 0.8, touchMultiplier: 1.3 });
 gsap.ticker.add(t => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
 lenis.stop();
@@ -98,7 +98,7 @@ const sizeCache = {};
 function wordItems(key, rise, f, alpha = 1) {
   const w = WORDS[key];
   let m = [1, 0, 0, 1, 0, 0], z = w.depth ?? 0.4;
-  if (w.clip) { const r = trAt(w.clip, w.title, f); if (!r) return []; m = r.m; if (r.z != null && !w.fixedDepth) z = r.z; }
+  if (w.clip) { const r = trAt(w.clip, w.title, f); if (!r) return []; m = r.m; if (r.z != null && !w.fixedDepth) z = r.z + (w.lift || 0); }
   const out = [];
   const lines = [[w.text, w.at[1]]].concat(w.line2 ? [[w.line2, w.at[1] + w.gap]] : []);
   lines.forEach(([text, y], li) => {
@@ -114,8 +114,15 @@ function wordItems(key, rise, f, alpha = 1) {
       if (w.maxCap) px = Math.min(px, (w.maxCap * gl.H) / 0.7);
       sizeCache[ck] = px / gl.fullWidth(w.clip ? BASE : (key === 'atrium' ? 1.025 : 1.025));
     }
-    const px = sizeCache[ck] * q.full * sc;
-    out.push({ text, font: serif, x: q.x, y: q.y, px, depth: z, ink: !!w.ink, rise: li ? clamp(rise * 1.15 - 0.15) : rise, drop: px * 1.4, tracking: w.tracking, spread: w.spread, alpha });
+    let px = sizeCache[ck] * q.full * sc;
+    const wPx = px * titles.measure(serif, text, w.tracking || 0) / 100;
+    const maxW = gl.W * 0.88;
+    if (wPx > maxW) px *= maxW / wPx;
+    const half = Math.min(wPx, maxW) / 2, margin = gl.W * 0.05;
+    let x = Math.min(Math.max(q.x, margin + half), gl.W - margin - half);
+    const top = barTarget().t + px * 0.78 + 12, bottom = gl.H - barTarget().b - 10;
+    const yy = Math.min(Math.max(q.y, top), bottom);
+    out.push({ text, font: serif, x, y: yy, px, depth: z, ink: !!w.ink, rise: li ? clamp(rise * 1.15 - 0.15) : rise, drop: px * 1.4, tracking: w.tracking, spread: w.spread, alpha });
   });
   return out;
 }
@@ -123,19 +130,17 @@ function wordItems(key, rise, f, alpha = 1) {
 /* ---------------- film chrome ---------------- */
 const barT = $('#barT'), barB = $('#barB'), sceneN = $('#sceneN'), sceneT = $('#sceneT'), sub = $('#sub'), tc = $('#tc'), tcFill = $('#tcFill'), act = $('#act'), fin = $('#finale');
 const bars = { t: innerHeight / 2, b: innerHeight / 2, open: 0 };
-function barTarget(kind) {
+function barTarget() {
   if (MOBILE) return { t: 58, b: 150 };
-  const wide = Math.max(64, (innerHeight - innerWidth / 2.39) / 2);
-  return kind === 'wide' ? { t: wide, b: wide } : { t: 64, b: 72 };
+  return { t: 64, b: 76 };
 }
 let curSub = '';
 function setSub(text) {
   if (text === curSub) return; curSub = text;
   gsap.killTweensOf(sub);
-  gsap.to(sub, { opacity: 0, filter: 'blur(6px)', duration: 0.25, onComplete: () => {
-    sub.innerHTML = text ? text.split(' ').map(w => `<span class="w">${w}</span>`).join(' ') : '';
-    gsap.set(sub, { opacity: 1, filter: 'blur(0px)' });
-    gsap.from(sub.querySelectorAll('.w'), { opacity: 0, y: 6, filter: 'blur(6px)', duration: 0.8, stagger: 0.035, ease: 'power3.out' });
+  gsap.to(sub, { opacity: 0, duration: 0.3, ease: 'power1.out', onComplete: () => {
+    sub.textContent = text;
+    gsap.to(sub, { opacity: 1, duration: 0.6, ease: 'power1.inOut' });
   } });
 }
 const fmt = n => String(Math.floor(n)).padStart(2, '0');
@@ -154,15 +159,19 @@ function setLayer(ref, f) {
   S.a = r.a; S.a2 = r.a2; S.frac = r.frac; S.w = s.w; S.h = s.h; S.rect = MOBILE ? [0.3125, 0.375] : [0, 1];
 }
 
+let uDisp = 0;
 function director(time) {
-  const u = unit();
+  const uT = unit();
+  uDisp += (uT - uDisp) * (reduced ? 1 : 0.16);
+  if (Math.abs(uT - uDisp) < 0.02) uDisp = uT;
+  const u = uDisp;
   const seg = T.find(s => u >= s.start && u < s.end) || T[T.length - 1];
   const p = clamp((u - seg.start) / seg.len);
   if (seg !== cur) { cur = seg; sceneN.textContent = `SC ${String(seg.sc).padStart(2, '0')}`; sceneT.textContent = seg.scene; }
 
   par.x += (par.tx - par.x) * 0.05; par.y += (par.ty - par.y) * 0.05;
   S.par = reduced ? [0, 0] : [par.x, par.y];
-  S.depthK = 0.028; S.blur = 0; S.expo = 0; S.dusk = 0; S.focus = [0.5, 0.5]; S.c = [0.5, 0.5];
+  S.depthK = 0.028; S.blur = 0; S.expo = 0; S.dusk = 0; S.focus = [0.5, 0.5]; S.c = [0.5, 0.5]; S.x = 0;
   let items = [];
 
   if (seg.kind === 'hold') {
@@ -177,42 +186,33 @@ function director(time) {
     if (seg.id === 'drone') {
       const a = 1 - clamp((p - 0.32) / 0.14);
       if (a > 0) items = wordItems('name', intro.hero, f, a);
-    } else if (seg.word) items = wordItems(seg.word, clamp((p - 0.08) / 0.26), f);
+    } else if (seg.word) items = wordItems(seg.word, clamp((p - 0.06) / 0.3), f);
   } else if (seg.kind === 'still') {
     setLayer({ still: seg.still }); S.zoom = lerp(seg.zoom[0], seg.zoom[1], ease(p));
     if (seg.dusk) S.dusk = ease(clamp(p * 1.4));
     if (seg.word) items = wordItems(seg.word, ease(clamp((p - (seg.dusk ? 0.12 : 0.05)) / 0.35)), 0);
-  } else { // zoom-through: push into the light, come out moving
-    const A = seg.A, B = seg.B;
-    if (p < 0.5) {
-      const k = p / 0.5;
-      const f = A.seq ? seqs[A.seq].count - 1 : 0;
-      setLayer(A, f);
-      const z0 = A.still ? byId[T[T.indexOf(seg) - 1].id].zoom?.[1] ?? BASE : BASE;
-      S.zoom = z0 * (1 + 1.15 * Math.pow(k, 2.2));
-      S.focus = [lerp(0.5, A.c[0], clamp(k * 1.6)), lerp(0.5, A.c[1], clamp(k * 1.6))];
-      S.blur = 0.75 * Math.pow(k, 2); S.expo = clamp((k - 0.45) / 0.55);
-      S.c = A.c;
-      const prev = T[T.indexOf(seg) - 1];
-      if (prev.word) items = wordItems(prev.word, 1, f, 1 - clamp((k - 0.5) / 0.5));
-    } else {
-      const k = (p - 0.5) / 0.5;
-      setLayer(B, 0);
-      const z1 = B.still ? (T[T.indexOf(seg) + 1].zoom?.[0] ?? BASE) : BASE;
-      const push = B.pull ? 1.2 : 0.75;
-      S.zoom = z1 * (1 + push * Math.pow(1 - k, 2.2));
-      S.focus = [lerp(0.5, B.c[0], 1 - k), lerp(0.5, B.c[1], 1 - k)];
-      S.blur = 0.6 * Math.pow(1 - k, 2); S.expo = 1 - clamp(k / 0.55);
-      S.c = B.c;
-      if (B.still === 'ridge') S.dusk = 0;
+  } else { // continuous hand-off: the camera keeps drifting forward while the next room takes over
+    const A = seg.A, B = seg.B, k = ease(p);
+    const fA = A.seq ? seqs[A.seq].count - 1 : 0;
+    setLayer(A, fA);
+    const zA0 = A.still ? (T[T.indexOf(seg) - 1].zoom?.[1] ?? BASE) : BASE;
+    S.zoom = zA0 * (1 + 0.1 * k);
+    S.focus = [lerp(0.5, A.c[0], k), lerp(0.5, A.c[1], k)];
+    const fb = B.still ? stills[B.still].frame() : frameOf(B.seq, 0).a;
+    if (fb) {
+      S.a2 = fb; S.x = k;
+      S.wB = B.still ? 1920 : seqs[B.seq].w; S.hB = B.still ? 1080 : seqs[B.seq].h;
+      const zB1 = B.still ? (T[T.indexOf(seg) + 1].zoom?.[0] ?? BASE) : BASE;
+      S.zoomB = zB1 * (1 + (B.pull ? 0.35 : 0.08) * (1 - k));
+      S.focusB = [lerp(B.c[0], 0.5, k), lerp(B.c[1], 0.5, k)];
     }
-    S.depthK = 0.01;
+    const prev = T[T.indexOf(seg) - 1];
+    if (prev.word) items = wordItems(prev.word, 1, fA, 1 - clamp(p / 0.45));
+    S.depthK = 0.012;
   }
   // the light centre in screen space
-  if (S.expo > 0 || S.blur > 0) { const q = gl.project(S.c[0], S.c[1], 0.45); S.c = [clamp(q.x / gl.W), clamp(q.y / gl.H)]; }
   // scroll speed adds a little vertical streak
-  const v = clamp((lenis.velocity || 0) / 60, -1, 1);
-  S.vel = reduced ? 0 : v * 0.6;
+  S.vel = 0;
   S.fade = intro.fade;
 
   titles.draw(items); S.text = titles; S.textOn = items.length ? 1 : 0;
@@ -253,7 +253,7 @@ const tryStart = () => { if (droneReady && introDone) { document.body.classList.
 
 async function boot() {
   let last = performance.now();
-  gsap.ticker.add(() => { const now = performance.now(); if (!navigator.webdriver) gl.adapt(now - last); last = now; director(now / 1000); });
+  gsap.ticker.add(() => { const now = performance.now(); last = now; director(now / 1000); });
   const fonts = Promise.all([document.fonts.load('500 100px "Bodoni Moda"'), document.fonts.ready]).catch(() => {});
   const tj = fetch('/f/track.json').then(r => r.json()).then(j => { TRACK = j; }).catch(e => console.error(e));
   // drone frames in order; the film can open once the first ones are in

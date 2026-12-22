@@ -21,7 +21,7 @@ export class Titles {
       const ws = chars.map(ch => c.measureText(ch).width);
       const total = ws.reduce((a, b) => a + b, 0) + tr * (n - 1);
       let x = it.x - total / 2;
-      const mid = (n - 1) / 2, st = it.stagger ?? 0.22;
+      const mid = (n - 1) / 2, st = it.stagger ?? 0.12;
       const g = Math.round(Math.min(1, Math.max(0, it.depth)) * 255), b = it.ink ? 90 : 0;
       chars.forEach((ch, i) => {
         const order = mid ? Math.abs(i - mid) / mid : 0;

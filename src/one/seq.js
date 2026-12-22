@@ -29,11 +29,11 @@ export class Seq {
     return this._loading;
   }
   // decode a window around the playhead, free the rest
-  ensure(f, ahead = 14, behind = 6) {
+  ensure(f, ahead = 24, behind = 10) {
     const c = Math.round(f);
     for (let k = c - behind; k <= c + ahead; k++) {
       if (k < 0 || k >= this.count || this.bms[k] || this.pending.has(k) || !this.blobs[k]) continue;
-      if (this.pending.size > 6) break;
+      if (this.pending.size > 8) break;
       this.pending.add(k);
       createImageBitmap(this.blobs[k], { imageOrientation: 'flipY' }).then(bm => { this.bms[k] = bm; this.pending.delete(k); }).catch(() => this.pending.delete(k));
     }
