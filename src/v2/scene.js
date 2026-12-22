@@ -8,7 +8,7 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D uA, uB, uT;
 uniform vec4 uCA, uDA, uCB, uDB;      // colour / depth sub-rects inside the packed textures (x,y,w,h, bottom-left origin)
-uniform vec2 uRes, uSA, uSB, uPar, uC;
+uniform vec2 uRes, uSA, uSB, uPar, uC, uFA, uFB;
 uniform float uZA, uZB, uP, uMode, uTime, uDim, uHolo, uScan, uScanOn, uFade, uDusk, uDepthK, uTextD, uTextOn, uVel;
 
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -18,16 +18,16 @@ float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*noise(p); p*=2.0
 float luma(vec3 c){ return dot(c, vec3(.299,.587,.114)); }
 
 // cover-fit a screen uv into 0..1 image uv
-vec2 cover(vec2 uv, vec2 ts, float z){
+vec2 cover(vec2 uv, vec2 ts, float z, vec2 f){
   float rs=uRes.x/uRes.y, rt=ts.x/ts.y;
   vec2 s = rs>rt ? vec2(1., rt/rs) : vec2(rs/rt, 1.);
-  s/=z; return (1.-s)*.5 + uv*s;
+  s/=z; return (1.-s)*f + uv*s;
 }
 vec2 sub(vec2 iuv, vec4 r){ return r.xy + clamp(iuv, .001, .999)*r.zw; }
 
 // sample a layer with depth parallax; returns colour, writes depth
-vec3 layer(sampler2D t, vec4 rc, vec4 rd, vec2 ts, float z, vec2 uv, out float d){
-  vec2 iuv = cover(uv, ts, z);
+vec3 layer(sampler2D t, vec4 rc, vec4 rd, vec2 ts, float z, vec2 f, vec2 uv, out float d){
+  vec2 iuv = cover(uv, ts, z, f);
   float d0 = texture2D(t, sub(iuv, rd)).r;
   vec2 off = uPar * (d0 - .45) * uDepthK;
   vec2 iuv2 = iuv + off;
@@ -35,8 +35,8 @@ vec3 layer(sampler2D t, vec4 rc, vec4 rd, vec2 ts, float z, vec2 uv, out float d
   iuv2 = iuv + uPar * (d - .45) * uDepthK;
   return texture2D(t, sub(iuv2, rc)).rgb;
 }
-vec3 A(vec2 uv, out float d){ return layer(uA, uCA, uDA, uSA, uZA, uv, d); }
-vec3 B(vec2 uv, out float d){ return layer(uB, uCB, uDB, uSB, uZB, uv, d); }
+vec3 A(vec2 uv, out float d){ return layer(uA, uCA, uDA, uSA, uZA, uFA, uv, d); }
+vec3 B(vec2 uv, out float d){ return layer(uB, uCB, uDB, uSB, uZB, uFB, uv, d); }
 
 float edgeA(vec2 uv){
   vec2 t=1.5/uRes; float d;
@@ -76,11 +76,12 @@ void main(){
     col=mix(b,a,m); depth=mix(dB,dA,m); col+=ring*.1+exp(-pow(edge/.002,2.))*.25;
     col=mix(col,col*.55,smoothstep(0.,.5,edge)*p*.6);
   } else {
-    float q=p*p*(3.-2.*p);
-    vec3 a=A(uv+vec2(q*.28,0.),dA), b=B(uv-vec2((1.-q)*.18,0.),dB);
-    float m=smoothstep(1.-q+.002,1.-q-.002,1.-uv.x);
-    col=mix(a*(1.-q*.55),b,1.-m); depth=mix(dA,dB,1.-m);
-    col+=exp(-pow((uv.x-(1.-q))/.002,2.))*.35*(1.-abs(q*2.-1.));
+    float q=p*p*(3.-2.*p), e=1.-q;
+    vec3 a=A(uv+vec2(q*.25,0.),dA), b=B(uv-vec2(e*.75,0.),dB);
+    float m=smoothstep(e-.002,e+.002,uv.x);
+    col=mix(a*(1.-q*.5),b,m); depth=mix(dA,dB,m);
+    col*=mix(1., .82+.18*smoothstep(0.,.06,uv.x-e), m);
+    col+=exp(-pow((uv.x-e)/.0018,2.))*.4*(1.-abs(q*2.-1.));
   }
 
   float ytop=1.-uv.y;
@@ -99,27 +100,36 @@ void main(){
     col += holo*(exp(-pow((ytop-uScan)/.0028,2.))*1.2 + exp(-pow((ytop-uScan)/.06,2.))*.18)*uScanOn;
   }
 
-  // dusk grade
+  // dusk grade: warm last light over the ridge, cool shadows, no purple cast
   if(uDusk>.001){
     float l=luma(col);
-    vec3 dk=col*vec3(.40,.50,.74)+vec3(.01,.015,.04)+vec3(1.,.62,.34)*smoothstep(.45,.95,l)*.35;
-    dk=mix(dk, dk+vec3(.55,.28,.12)*.55, exp(-pow((ytop-.2)/.09,2.)));
-    dk=mix(dk, vec3(.10,.13,.26)+col*.15, smoothstep(.22,.0,ytop)*.6);
-    col=mix(col,dk,uDusk);
+    vec3 dk=col*vec3(.62,.62,.74);
+    dk+=vec3(1.,.6,.3)*smoothstep(.5,.95,l)*.22;
+    dk=mix(dk, dk*vec3(1.08,.92,.8)+vec3(.12,.06,.02), exp(-pow((ytop-.22)/.12,2.))*.8);
+    dk=mix(dk, vec3(.16,.19,.3)+col*.2, smoothstep(.2,.0,ytop)*.5);
+    col=mix(col,dk,uDusk*.85);
   }
 
-  // depth-occluded typography (text texture: alpha = coverage, g = text depth, b = tint)
+  // depth-occluded typography (alpha = coverage, g = text depth, b = tint)
   if(uTextOn>.001){
     vec2 tuv = vec2(uv.x, 1.-uv.y);
-    tuv.y += uVel*.004*sin(uv.x*3.14159);
     vec4 tx = texture2D(uT, tuv);
     float td = tx.g;
+    vec2 o = vec2(2.5)/uRes;
+    float sh = (texture2D(uT, tuv+vec2(o.x, o.y*2.)).a + texture2D(uT, tuv+vec2(-o.x, o.y*3.)).a + texture2D(uT, tuv+vec2(0., o.y*5.)).a + texture2D(uT, tuv+vec2(o.x*2., o.y*4.)).a)*.25;
+    float shd = max(texture2D(uT, tuv+vec2(0., o.y*3.)).g, td);
+    float svis = smoothstep(depth-.012, depth+.012, shd);
     float vis = smoothstep(depth-.012, depth+.012, td);
-    vec3 tint = mix(vec3(.955,.93,.89), vec3(.93,.80,.55), step(.5,tx.b));
-    tint = mix(tint, vec3(.55,.92,1.), step(.85,tx.b));
+    float tb = tx.b;
+    vec3 tint = vec3(.965,.94,.9);
+    if(tb > .2 && tb < .45) tint = vec3(.11,.095,.075);
+    if(tb >= .45 && tb < .8) tint = vec3(.93,.80,.56);
+    if(tb >= .8) tint = vec3(.56,.92,1.);
+    float isInk = step(.2,tb)*step(tb,.45);
+    // soft contact shadow (light halo for ink) keeps the letters legible on bright skies
+    col = mix(col, mix(col*.72, mix(col,vec3(1.),.35), isInk), sh*svis*(1.-tx.a)*uTextOn*.9);
     float a = tx.a*vis*uTextOn;
-    // slight atmospheric pull so the letters sit inside the air of the scene
-    vec3 tcol = mix(tint, col, .08 + (1.-smoothstep(.0,.4,td))*.06);
+    vec3 tcol = mix(tint, col, .06 + (1.-smoothstep(.0,.4,td))*.05);
     col = mix(col, tcol, a);
   }
 
@@ -145,12 +155,12 @@ export class Scene {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     const l = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
     this.u = {};
-    for (const n of ['uA', 'uB', 'uT', 'uCA', 'uDA', 'uCB', 'uDB', 'uRes', 'uSA', 'uSB', 'uPar', 'uC', 'uZA', 'uZB', 'uP', 'uMode', 'uTime', 'uDim', 'uHolo', 'uScan', 'uScanOn', 'uFade', 'uDusk', 'uDepthK', 'uTextD', 'uTextOn', 'uVel'])
+    for (const n of ['uA', 'uB', 'uT', 'uCA', 'uDA', 'uCB', 'uDB', 'uRes', 'uSA', 'uSB', 'uPar', 'uC', 'uZA', 'uZB', 'uP', 'uMode', 'uTime', 'uDim', 'uHolo', 'uScan', 'uScanOn', 'uFade', 'uDusk', 'uDepthK', 'uTextD', 'uTextOn', 'uVel', 'uFA', 'uFB'])
       this.u[n] = gl.getUniformLocation(pr, n);
     this.tex = [this._tex(), this._tex(), this._tex()];
     gl.uniform1i(this.u.uA, 0); gl.uniform1i(this.u.uB, 1); gl.uniform1i(this.u.uT, 2);
     this.bound = [null, null, null];
-    this.s = { A: null, B: null, zA: 1.04, zB: 1.04, mode: 0, p: 0, c: [.5, .5], par: [0, 0], dim: 0, holo: 0, scan: 1, scanOn: 0, fade: 1, dusk: 0, depthK: 0.06, textD: 0.4, textOn: 0, vel: 0 };
+    this.s = { A: null, B: null, zA: 1.04, zB: 1.04, fA: [.5, .5], fB: [.5, .5], mode: 0, p: 0, c: [.5, .5], par: [0, 0], dim: 0, holo: 0, scan: 1, scanOn: 0, fade: 1, dusk: 0, depthK: 0.06, textD: 0.4, textOn: 0, vel: 0 };
     this.resize();
   }
   _tex() {
@@ -188,7 +198,8 @@ export class Scene {
     const r = m.rect || [0, 0, 1, 1];
     const tu = (nx - r[0]) / r[2] - s.par[0] * (d - .45) * s.depthK;
     const tv = (ny - r[1]) / r[3] + s.par[1] * (d - .45) * s.depthK;
-    const x = (tu - (1 - sx) * .5) / sx, y = (tv - (1 - sy) * .5) / sy;
+    const f = layer === 'A' ? s.fA : s.fB;
+    const x = (tu - (1 - sx) * f[0]) / sx, y = (tv - (1 - sy) * f[1]) / sy;
     return { x: x * this.W, y: y * this.H, inside: x > .01 && x < .99 && y > .02 && y < .98 };
   }
   render(t) {
@@ -202,6 +213,7 @@ export class Scene {
     if (s.text) this.upload(2, s.text.canvas, s.text.version, true);
     for (let i = 0; i < 3; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, this.tex[i]); }
     gl.uniform2f(u.uRes, this.canvas.width, this.canvas.height);
+    gl.uniform2f(u.uFA, s.fA[0], 1 - s.fA[1]); gl.uniform2f(u.uFB, s.fB[0], 1 - s.fB[1]);
     gl.uniform2f(u.uPar, s.par[0], s.par[1]); gl.uniform2f(u.uC, s.c[0], 1 - s.c[1]);
     gl.uniform1f(u.uZA, s.zA); gl.uniform1f(u.uZB, s.zB); gl.uniform1f(u.uP, s.p); gl.uniform1f(u.uMode, s.mode);
     gl.uniform1f(u.uTime, t); gl.uniform1f(u.uDim, s.dim); gl.uniform1f(u.uHolo, s.holo); gl.uniform1f(u.uScan, s.scan);

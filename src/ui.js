@@ -11,6 +11,8 @@ export function initCursor() {
   const lbl = document.getElementById('cursorLbl');
   const pos = { x: innerWidth / 2, y: innerHeight / 2 }, r = { ...pos };
   addEventListener('pointermove', e => { pos.x = e.clientX; pos.y = e.clientY; }, { passive: true });
+  addEventListener('pointerdown', () => el.classList.add('is-down'));
+  addEventListener('pointerup', () => el.classList.remove('is-down'));
   gsap.ticker.add(() => {
     r.x += (pos.x - r.x) * 0.18; r.y += (pos.y - r.y) * 0.18;
     dot.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
@@ -21,7 +23,7 @@ export function initCursor() {
     if (t) {
       lbl.textContent = t.dataset.cursor;
       el.classList.add('has-label');
-      el.classList.toggle('is-holo', !!t.closest('.btn-holo, .explore, .plan'));
+      el.classList.toggle('is-holo', !!t.closest('.btn-plan, .explore, .plan'));
     } else { el.classList.remove('has-label', 'is-holo'); }
   });
 }
@@ -94,12 +96,12 @@ export function initSound() {
 /* ---------------- hold to confirm ---------------- */
 export function initHold() {
   const wrap = document.getElementById('hold'), btn = document.getElementById('holdBtn');
-  const fill = wrap.querySelector('.hold__fill'), ring = wrap.querySelector('.hold__ring circle');
+  const fill = wrap.querySelector('.hold__fill'), ring = wrap.querySelector('.hold__ring circle') || { style: {} };
   const done = document.getElementById('confirmed'), burstC = document.getElementById('burst');
   const st = { p: 0 };
   let tw, finished = false;
   const draw = () => {
-    fill.style.clipPath = `inset(0 ${100 - st.p * 100}% 0 0 round 999px)`;
+    fill.style.clipPath = `inset(0 ${100 - st.p * 100}% 0 0)`;
     ring.style.strokeDashoffset = 289 * (1 - st.p);
   };
   const start = e => {

@@ -59,27 +59,22 @@ export const TARGETS = {
     { at: P(1060, 880), t: 'Infinity pool', s: '32 m edge' },
   ],
   court: [
-    { at: [0.505, 0.42], t: 'Bronze pivot doors', s: '5 m tall' },
     { at: [0.66, 0.84], t: 'Reflecting pools', s: 'Still water' },
     { at: [0.93, 0.5], t: 'Boulder, left in place', s: 'Pre-existing granite', left: true },
   ],
   atrium: [
-    { at: [0.52, 0.12], t: 'Open oculus', s: 'Rain falls on the rock' },
-    { at: [0.45, 0.52], t: 'Deccan granite', s: 'About 2.5 billion years old' },
+    { at: [0.42, 0.62], t: 'Deccan granite', s: 'About 2.5 billion years old' },
     { at: [0.63, 0.9], t: 'Fern garden', s: 'Fed by rainwater', left: true },
   ],
   living: [
     { at: [0.47, 0.3], t: 'East glazing', s: '18 m, floor to ceiling' },
-    { at: [0.36, 0.55], t: 'Infinity pool', s: 'Level with the lawn' },
     { at: [0.05, 0.42], t: 'Atrium boulder', s: 'Seen through the glass ring' },
   ],
   dining: [
     { at: [0.33, 0.34], t: 'Linear pendant', s: 'Bronze, 3.6 m' },
-    { at: [0.2, 0.6], t: 'Walnut table', s: 'Seats twelve' },
     { at: [0.74, 0.62], t: 'Kitchen island', s: 'Leathered granite', left: true },
   ],
   suite: [
-    { at: [0.5, 0.5], t: 'The valley', s: 'Mist until about eight' },
     { at: [0.66, 0.2], t: 'Frameless corner', s: 'No mullion at the corner' },
     { at: [0.88, 0.74], t: 'Reading corner', s: 'Morning sun', left: true },
   ],

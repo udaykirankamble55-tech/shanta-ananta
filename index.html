@@ -2,168 +2,141 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Shanta Ananta · Private Estates</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shanta Ananta · Private Estate, Hyderabad</title>
   <meta name="description" content="Shanta Ananta, a private estate on a granite ridge outside Hyderabad. A concept project by No Template Studio." />
-  <meta name="theme-color" content="#12110f" />
+  <meta name="theme-color" content="#0f0e0c" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preload" href="/media/drone-first.webp" as="image" />
+  <link rel="preload" href="/media/v2/hero-pack.webp" as="image" />
 </head>
-<body>
-  <!-- PRELOADER -->
-  <div id="loader" aria-live="polite">
-    <div class="loader__inner">
-      <p class="loader__eyebrow mono">Private Estates · Hyderabad</p>
-      <h1 class="loader__mark" aria-label="Shanta Ananta">
-        <span class="lm">SHANTA</span><span class="lm lm--gap"></span><span class="lm">ANANTA</span>
-      </h1>
-      <p class="loader__meaning">Endless calm</p>
-      <div class="loader__bar"><i></i></div>
-      <p class="loader__status mono"><span id="loadLabel">Preparing the estate</span><span id="loadPct">000</span></p>
+<body class="is-loading">
+  <!-- intro -->
+  <div id="intro" aria-live="polite">
+    <div class="intro__panel intro__panel--t"></div>
+    <div class="intro__panel intro__panel--b"></div>
+    <div class="intro__c">
+      <p class="intro__mark" aria-label="Shanta Ananta"><span>SHANTA ANANTA</span></p>
+      <div class="intro__line"><i></i></div>
+      <p class="intro__meta"><span id="introLbl">Private estate · Hyderabad</span><span id="introPct">0</span></p>
     </div>
   </div>
 
-  <!-- STAGE -->
-  <canvas id="stage" aria-hidden="true"></canvas>
+  <canvas id="scene" aria-hidden="true"></canvas>
   <svg id="holo" aria-hidden="true"></svg>
-  <div id="targets" aria-hidden="true"></div>
+  <div id="pois" aria-hidden="true"></div>
 
-  <!-- CHAPTER COPY (fixed, scroll-driven) -->
+  <h1 class="sr">Shanta Ananta, a private estate in Hyderabad</h1>
+
+  <!-- chapter copy -->
   <div id="copy">
     <section class="ch ch--hero" data-ch="hero">
-      <p class="eyebrow mono"><span class="dot"></span>Private Estates · Hyderabad</p>
-      <h1 class="display split">Live above the mist.</h1>
+      <p class="tag">Live above the mist</p>
       <div class="hero__foot">
         <div class="hero__info">
-          <p class="lede">One residence on a granite ridge outside the city, where the morning fog settles below the lawn.</p>
-          <div class="chips">
-            <span class="chip"><b>1</b> Residence</span>
-            <span class="chip"><b>4.2</b> Acres</span>
-            <span class="chip"><b>600 m</b> Above sea level</span>
-          </div>
+          <p class="facts"><span><b>4.2</b> acres</span><span><b>1</b> residence</span><span><b>5</b> suites</span></p>
+          <p class="body">A single private residence on a granite ridge outside Hyderabad, built around a boulder that was here first.</p>
         </div>
-        <button class="btn-gold magnetic" data-goto="finale" data-cursor="View"><span>Request a private viewing</span></button>
+        <div class="scrollcue" aria-hidden="true"><i><i></i></i><span>Scroll</span></div>
+        <div class="hero__cta">
+          <button class="cta magnetic" data-goto="finale" data-cursor="View"><span class="cta__t">Request a private viewing</span><span class="cta__i" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></span></button>
+          <span class="note">By appointment only</span>
+        </div>
       </div>
-      <p class="scrollcue mono"><i></i>Scroll to descend</p>
     </section>
 
-    <section class="ch ch--side" data-ch="ridge">
-      <p class="eyebrow mono">01 · The ridge</p>
+    <section class="ch ch--poster ch--l" data-ch="ridge">
+      <p class="num">I</p>
       <h2 class="display split">High enough that the clouds stay below you.</h2>
-      <p class="lede">Ninety minutes from the city, the estate sits on Deccan granite that rose long before the hills around it.</p>
+      <p class="body">Six hundred metres above sea level, ninety minutes from the city, on Deccan granite older than the hills around it.</p>
     </section>
 
-    <section class="ch ch--side ch--right" data-ch="rock">
-      <p class="eyebrow mono">02 · The plan</p>
+    <section class="ch ch--poster ch--r" data-ch="rock">
+      <p class="num">II</p>
       <h2 class="display split">Built around a rock that was here first.</h2>
-      <p class="lede">A granite boulder stands at the centre of the house, wrapped in a ring of glass. Every room turns toward it or toward the valley.</p>
+      <p class="body">The boulder stands at the centre of the house, wrapped in a ring of glass. Every room turns toward it, or toward the valley.</p>
     </section>
 
     <section class="ch ch--scan" data-ch="scan">
-      <div class="glass panel">
-        <p class="eyebrow mono"><span class="dot dot--holo"></span>Estate scan</p>
+      <div class="panel">
+        <p class="label"><span class="dot"></span>The estate, mapped</p>
         <ul class="stats">
-          <li data-floor="all"><span class="mono">Built area</span><b><em data-count="9800">0</em> sq ft</b></li>
-          <li data-floor="ground"><span class="mono">Ground floor</span><b>Living, dining, atrium</b></li>
-          <li data-floor="upper"><span class="mono">Upper floor</span><b>Master suite, study</b></li>
-          <li data-floor="pool"><span class="mono">Infinity pool</span><b><em data-count="32">0</em> m edge</b></li>
+          <li data-floor="all"><span>Built area</span><b><em data-count="9800">0</em> sq ft</b></li>
+          <li data-floor="ground"><span>Ground floor</span><b>Living, dining, atrium</b></li>
+          <li data-floor="upper"><span>Upper floor</span><b>Master suite, study</b></li>
+          <li data-floor="pool"><span>Infinity pool</span><b><em data-count="32">0</em> m edge</b></li>
         </ul>
-        <button class="btn-holo magnetic" id="openPlan" data-cursor="Open"><span>Open the 3D floor plan</span></button>
+        <button class="btn-plan magnetic" id="openPlan" data-cursor="Open">Open the 3D floor plan</button>
       </div>
     </section>
 
-    <section class="ch ch--side" data-ch="arrival">
-      <p class="eyebrow mono">03 · Arrival</p>
-      <h2 class="display split">Arrive slowly.</h2>
-      <p class="lede">Stepping stones cross still water to a pair of bronze doors, five metres tall, set between two boulders.</p>
+    <section class="ch ch--cap" data-ch="arrival">
+      <p class="label">III · Arrival</p>
+      <p class="body">Stepping stones cross still water to a pair of bronze doors, five metres tall, set between two boulders.</p>
     </section>
-
-    <section class="ch ch--center" data-ch="atrium">
-      <p class="eyebrow mono">04 · The atrium</p>
-      <h2 class="display split">The house begins with a rock.</h2>
-      <p class="lede">Open to the sky. When it rains, the water runs straight down the granite into a fern garden.</p>
+    <section class="ch ch--cap ch--capc" data-ch="atrium">
+      <p class="label">IV · The atrium</p>
+      <p class="body">Deccan granite, about 2.5 billion years old. The house was drawn around it, and the roof stays open to the sky.</p>
     </section>
-
-    <section class="ch ch--side" data-ch="living">
-      <p class="eyebrow mono">05 · Living</p>
-      <h2 class="display split">Mornings, unhurried.</h2>
-      <p class="lede">Eighteen metres of glass face east, over the pool and the frangipani lawn.</p>
+    <section class="ch ch--cap" data-ch="living">
+      <p class="label">V · Living</p>
+      <p class="body">Eighteen metres of glass face east, over the pool and the frangipani lawn.</p>
     </section>
-
-    <section class="ch ch--side ch--right" data-ch="dining">
-      <p class="eyebrow mono">06 · Dining</p>
-      <h2 class="display split">A table for twelve.</h2>
-      <p class="lede">Walnut, leathered granite and sunlight that moves across the floor all afternoon.</p>
+    <section class="ch ch--cap ch--capr" data-ch="dining">
+      <p class="label">VI · Dining</p>
+      <p class="body">A walnut table for twelve, a leathered granite island and light that moves across the floor all afternoon.</p>
     </section>
-
-    <section class="ch ch--side" data-ch="suite">
-      <p class="eyebrow mono">07 · The suite</p>
-      <h2 class="display split">Wake above the mist.</h2>
-      <p class="lede">The master suite turns a corner of frameless glass toward the valley.</p>
+    <section class="ch ch--cap" data-ch="suite">
+      <p class="label">VII · The master suite</p>
+      <p class="body">A corner of frameless glass turned toward the valley, where the mist stays until about eight.</p>
     </section>
 
     <section class="ch ch--finale" data-ch="finale">
-      <p class="eyebrow mono">Viewings by appointment</p>
-      <h2 class="display split">Shanta Ananta</h2>
-      <p class="lede">One estate. One owner. Visits are arranged privately, at sunrise.</p>
-      <div class="hold" id="hold">
-        <button class="hold__btn" id="holdBtn" data-cursor="Hold" aria-describedby="holdHint">
-          <span class="hold__fill"></span>
-          <span class="hold__label"><span class="hl hl--a">Request a private viewing</span><span class="hl hl--b">Keep holding</span></span>
-          <svg class="hold__ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" /></svg>
-        </button>
-        <p class="hold__hint mono" id="holdHint">Press and hold to confirm</p>
-      </div>
-      <div class="confirmed" id="confirmed" hidden>
-        <p class="confirmed__title display">Request received.</p>
-        <p class="lede">Shanta Ananta is a concept estate by No Template Studio: AI-generated visuals, hand-built code. Want a site like this for your project?</p>
-        <a class="btn-gold magnetic" href="https://notemplatestudio.in" target="_blank" rel="noopener" data-cursor="Visit"><span>Visit No Template Studio</span></a>
+      <div class="finale__box">
+        <p class="tag tag--light">Viewings by appointment</p>
+        <p class="body">One estate, one owner. Visits are arranged privately, at sunrise.</p>
+        <div class="hold" id="hold">
+          <button class="hold__btn" id="holdBtn" data-cursor="Hold" aria-describedby="holdHint">
+            <span class="hold__fill"></span>
+            <span class="hold__label"><span class="hl hl--a">Request a private viewing</span><span class="hl hl--b">Keep holding</span></span>
+          </button>
+          <p class="hold__hint" id="holdHint">Press and hold to confirm</p>
+        </div>
+        <div class="confirmed" id="confirmed" hidden>
+          <p class="confirmed__t">Request received.</p>
+          <p class="body">Shanta Ananta is a concept estate by No Template Studio: AI-generated visuals, hand-built code. Want a site like this for your project?</p>
+          <a class="cta magnetic" href="https://notemplatestudio.in" target="_blank" rel="noopener" data-cursor="Visit"><span class="cta__t">Visit No Template Studio</span><span class="cta__i" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></span></a>
+        </div>
       </div>
       <canvas id="burst" aria-hidden="true"></canvas>
     </section>
   </div>
 
-  <!-- CHROME -->
-  <header class="top">
-    <a class="brand" href="#" data-goto="hero" aria-label="Shanta Ananta, back to top">
-      <span class="brand__mark">SHANTA ANANTA</span>
-      <span class="brand__sub mono">Private Estates</span>
-    </a>
-    <div class="top__right">
-      <button class="pill mono" id="soundBtn" aria-pressed="false" data-cursor="Sound"><span class="eq"><i></i><i></i><i></i></span><span id="soundLbl">Sound off</span></button>
-      <button class="pill pill--gold mono" data-goto="finale" data-cursor="View">Private viewing</button>
+  <!-- chrome -->
+  <header class="bar">
+    <a class="mark" href="#" data-goto="hero" aria-label="Shanta Ananta, back to the top">SHANTA ANANTA</a>
+    <p class="bar__ch" id="chName">Private estate · Hyderabad</p>
+    <div class="bar__r">
+      <button class="ghost" id="soundBtn" aria-pressed="false" data-cursor="Sound"><span class="eq"><i></i><i></i><i></i></span><span id="soundLbl">Sound</span></button>
+      <button class="pill" data-goto="finale" data-cursor="View">Private viewing</button>
     </div>
   </header>
 
-  <nav class="rail" aria-label="Chapters">
-    <ol id="rail"></ol>
-  </nav>
+  <nav class="index" aria-label="Chapters"><ol id="index"></ol></nav>
 
-  <div class="hud mono" aria-hidden="true">
-    <div class="hud__l">
-      <span>17.2934° N · 78.2611° E</span>
-      <span id="hudRead">ALT 142 m</span>
-    </div>
-    <div class="hud__r">
-      <span id="clock">06:31 IST</span>
-      <span><span id="pct">000</span> %</span>
-    </div>
-  </div>
+  <button class="explore" id="exploreBtn" aria-pressed="false" data-cursor="Scan"><span class="explore__ico"></span><span id="exploreLbl">Scan the estate</span></button>
 
-  <button class="explore mono" id="exploreBtn" aria-pressed="false" data-cursor="Scan"><span class="explore__ico"></span><span id="exploreLbl">Explore</span></button>
+  <p class="credit">Concept by <a href="https://notemplatestudio.in" target="_blank" rel="noopener">No Template Studio</a></p>
 
-  <footer class="credit mono">Concept by <a href="https://notemplatestudio.in" target="_blank" rel="noopener">No Template Studio</a> · AI visuals</footer>
-
-  <!-- 3D PLAN MODAL -->
+  <!-- 3D plan -->
   <div class="plan" id="plan" role="dialog" aria-modal="true" aria-labelledby="planTitle" hidden>
-    <div class="plan__card glass">
+    <div class="plan__card">
       <div class="plan__head">
-        <p class="eyebrow mono"><span class="dot dot--holo"></span>Holographic floor plan</p>
-        <h3 id="planTitle" class="display">Shanta Ananta</h3>
-        <button class="plan__close mono" id="planClose" data-cursor="Close">Close</button>
+        <p class="label"><span class="dot"></span>Floor plan</p>
+        <h3 id="planTitle">Shanta Ananta</h3>
+        <button class="plan__close" id="planClose" data-cursor="Close">Close</button>
       </div>
       <div class="plan__view" id="planView" data-cursor="Drag"></div>
-      <div class="plan__tabs mono" role="tablist">
+      <div class="plan__tabs" role="tablist">
         <button role="tab" aria-selected="true" data-level="all">Whole house</button>
         <button role="tab" aria-selected="false" data-level="ground">Ground</button>
         <button role="tab" aria-selected="false" data-level="upper">Upper</button>
@@ -173,10 +146,9 @@
     </div>
   </div>
 
-  <div id="cursor" aria-hidden="true"><i class="c-dot"></i><i class="c-ring"><span id="cursorLbl"></span></i></div>
+  <div id="cursor" aria-hidden="true"><i class="c-ring"><span id="cursorLbl"></span></i><i class="c-dot"></i></div>
   <div class="grain" aria-hidden="true"></div>
-
   <main id="track"></main>
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/app.js"></script>
 </body>
 </html>

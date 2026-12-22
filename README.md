@@ -10,4 +10,4 @@ npm run dev
 Import this repo in Vercel. It detects Vite automatically (build: `npm run build`, output: `dist`).
 
 ## Stack
-Vite · GSAP (ScrollTrigger, SplitText) · Lenis · WebGL shader stage · three.js (holographic floor plan)
+Vite · GSAP (ScrollTrigger, SplitText) · Lenis · custom WebGL scene with depth maps (type set behind real geometry, depth parallax, transitions, dusk grade) · three.js (3D floor plan)
