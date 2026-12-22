@@ -6,7 +6,10 @@
   <title>Shanta Ananta · Private Estate, Hyderabad</title>
   <meta name="description" content="Shanta Ananta, a private estate on a granite ridge outside Hyderabad. A concept project by No Template Studio." />
   <meta name="theme-color" content="#0f0e0c" />
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="preload" href="/media/v2/hero-pack.webp" as="image" />
 </head>
 <body class="is-loading">
@@ -58,13 +61,21 @@
 
     <section class="ch ch--scan" data-ch="scan">
       <div class="panel">
-        <p class="label"><span class="dot"></span>The estate, mapped</p>
-        <ul class="stats">
-          <li data-floor="all"><span>Built area</span><b><em data-count="9800">0</em> sq ft</b></li>
-          <li data-floor="ground"><span>Ground floor</span><b>Living, dining, atrium</b></li>
-          <li data-floor="upper"><span>Upper floor</span><b>Master suite, study</b></li>
-          <li data-floor="pool"><span>Infinity pool</span><b><em data-count="32">0</em> m edge</b></li>
-        </ul>
+        <div class="panel__head">
+          <p class="label"><span class="dot"></span>Live scan</p>
+          <p class="panel__title">The estate, mapped</p>
+        </div>
+        <div class="tiles">
+          <div class="tile" data-floor="all"><b><em data-count="9800">0</em></b><span>sq ft built</span></div>
+          <div class="tile" data-floor="ground"><b><em data-count="5">0</em></b><span>suites</span></div>
+          <div class="tile" data-floor="pool"><b><em data-count="32">0</em> m</b><span>infinity edge</span></div>
+          <div class="tile" data-floor="atrium"><b><em data-count="14">0</em> m</b><span>granite boulder</span></div>
+        </div>
+        <div class="floors" role="group" aria-label="Highlight a floor">
+          <button data-floor="ground" data-cursor="Show">Ground</button>
+          <button data-floor="upper" data-cursor="Show">Upper</button>
+          <button data-floor="pool" data-cursor="Show">Pool</button>
+        </div>
         <button class="btn-plan magnetic" id="openPlan" data-cursor="Open">Open the 3D floor plan</button>
       </div>
     </section>
@@ -146,7 +157,7 @@
     </div>
   </div>
 
-  <div id="cursor" aria-hidden="true"><i class="c-ring"><span id="cursorLbl"></span></i><i class="c-dot"></i></div>
+  <div id="cursor" aria-hidden="true"><i class="c-ring"><span id="cursorLbl"></span></i><i class="c-dot"></i><i class="c-hint">Scroll</i></div>
   <div class="grain" aria-hidden="true"></div>
   <main id="track"></main>
   <script type="module" src="/src/app.js"></script>

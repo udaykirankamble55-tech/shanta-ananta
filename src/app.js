@@ -55,18 +55,18 @@ const TOTAL = acc, SEG = Object.fromEntries(SEGMENTS.map(s => [s.id, s]));
 // words set inside each scene, hidden behind real geometry by depth
 const WORDS = {
   hero:   { text: 'SHANTA  ANANTA', at: [0.5, 0.315], from: 0.64, depth: 0.3, fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, tint: 0 },
-  court:  { text: 'ARRIVE', at: [0.5, 0.45], from: 0.78, depth: 0.42, fit: 0.6, tracking: 0.08, spread: 0.2, tint: 0 },
-  atrium: { text: 'ORIGIN', at: [0.5, 0.34], from: 0.72, depth: 0.4, fit: 0.66, tracking: 0.08, spread: 0.2, tint: 0 },
-  living: { text: 'MORNINGS', at: [0.53, 0.6], from: 0.95, depth: 0.42, fit: 0.66, tracking: 0.06, spread: 0.18, tint: 0.33 },
-  dining: { text: 'GATHER', at: [0.3, 0.6], from: 0.95, depth: 0.5, fit: 0.44, tracking: 0.08, spread: 0.2, tint: 0.33 },
-  suite:  { text: 'STILLNESS', at: [0.56, 0.62], from: 0.95, depth: 0.5, fit: 0.7, tracking: 0.05, spread: 0.18, tint: 0 },
+  court:  { text: 'ARRIVE', at: [0.5, 0.45], from: 0.78, depth: 0.42, fit: 0.6, tracking: 0.08, spread: 0.2, tint: 0.2 },
+  atrium: { ring: true, text: 'ORIGIN  ·  DECCAN GRANITE  ·  2.5 BILLION YEARS  ·  ', cx: 0.47, cy: 0.4, rx: 0.47, ry: 0.075, size: 0.072, tracking: 0.06, depthFront: 0.93, depthBack: 0.15, tint: 0 },
+  living: { text: 'MORNINGS', at: [0.53, 0.6], from: 0.95, depth: 0.42, fit: 0.66, tracking: 0.06, spread: 0.18, tint: 0.45 },
+  dining: { text: 'GATHER', at: [0.3, 0.6], from: 0.95, depth: 0.5, fit: 0.44, tracking: 0.08, spread: 0.2, tint: 0.6 },
+  suite:  { text: 'STILLNESS', at: [0.56, 0.62], from: 0.95, depth: 0.5, fit: 0.7, tracking: 0.05, spread: 0.18, tint: 0.75 },
   finale: { text: 'SHANTA  ANANTA', at: [0.5, 0.3], from: 0.64, depth: 0.3, fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, tint: 0.6 },
 };
 if (MOBILE) {
   WORDS.hero = { ...WORDS.hero, text: 'SHANTA', at: [0.5, 0.185], from: 0.5, fit: 0.78, maxCap: 1, lines2: 'ANANTA', gap: 0.075 };
   WORDS.finale = { ...WORDS.finale, text: 'SHANTA', at: [0.5, 0.185], from: 0.5, fit: 0.78, maxCap: 1, lines2: 'ANANTA', gap: 0.075 };
-  for (const k of ['court', 'atrium', 'living', 'dining', 'suite']) WORDS[k] = { ...WORDS[k], at: [0.5, WORDS[k].at[1]], fit: 0.86 };
-  WORDS.suite.tint = 0.33;
+  for (const k of ['court', 'living', 'dining', 'suite']) WORDS[k] = { ...WORDS[k], at: [0.5, WORDS[k].at[1]], fit: 0.86 };
+  WORDS.atrium = { ...WORDS.atrium, size: 0.05, rx: 0.3 };
 }
 const wordRise = Object.fromEntries(Object.keys(WORDS).map(k => [k, { r: 0 }]));
 const CHAPTER_COPY = {
@@ -89,7 +89,7 @@ probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100lvh;visibil
 document.body.appendChild(probe);
 let VH = probe.offsetHeight || innerHeight, lastW = innerWidth;
 const track = $('#track');
-const layoutTrack = () => { track.style.height = `${TOTAL * VH + innerHeight}px`; };
+const layoutTrack = () => { track.style.height = `${TOTAL * VH * 0.0085 + innerHeight}px`; };
 layoutTrack();
 
 /* ---------------- scene ---------------- */
@@ -103,8 +103,9 @@ lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.add(t => lenis.raf(t * 1000));
 gsap.ticker.lagSmoothing(0);
 lenis.stop();
-const unitNow = () => lenis.scroll / VH;
-const goUnit = u => lenis.scrollTo(u * VH, { duration: clamp(Math.abs(u - unitNow()) / 260, 1.2, 4.5), easing: t => 1 - Math.pow(1 - t, 4) });
+const UPX = () => VH * 0.0085; // one unit = 0.85% of the viewport height
+const unitNow = () => lenis.scroll / UPX();
+const goUnit = u => lenis.scrollTo(u * UPX(), { duration: clamp(Math.abs(u - unitNow()) / 700, 1.2, 4.5), easing: t => 1 - Math.pow(1 - t, 4) });
 
 /* ---------------- chapter copy (scroll-scrubbed) ---------------- */
 const tl = gsap.timeline({ paused: true, defaults: { ease: 'none' } });
@@ -134,7 +135,7 @@ $$('.ch').forEach(el => {
     tl.to(o, { v: to, duration: din * 1.2, ease: 'power2.out', onUpdate: () => { n.textContent = Math.round(o.v).toLocaleString('en-IN'); } }, w[0] + din * 0.3);
   });
 });
-ScrollTrigger.create({ trigger: track, start: 'top top', end: () => `+=${TOTAL * VH}`, scrub: true, animation: tl });
+ScrollTrigger.create({ trigger: track, start: 'top top', end: () => `+=${TOTAL * VH * 0.0085}`, scrub: true, animation: tl });
 
 /* ---------------- index nav ---------------- */
 const indexEl = $('#index');
@@ -164,9 +165,10 @@ const polyGroups = Object.entries(ESTATE.polys).map(([k, list]) => {
 });
 const st = document.createElement('style'); st.textContent = '@keyframes march{to{stroke-dashoffset:-26}}'; document.head.appendChild(st);
 let polyFocus = null;
-$$('.stats li').forEach(li => {
+$$('.tile, .floors button').forEach(li => {
   li.addEventListener('pointerenter', () => { polyFocus = li.dataset.floor; li.classList.add('is-on'); });
   li.addEventListener('pointerleave', () => { polyFocus = null; li.classList.remove('is-on'); });
+  li.addEventListener('click', () => { polyFocus = li.dataset.floor; });
 });
 
 /* ---------------- points of interest ---------------- */
@@ -237,6 +239,12 @@ addEventListener('keydown', e => { if (e.key === 'Escape') closePlan(); });
 
 /* ---------------- pointer parallax ---------------- */
 const par = { x: 0, y: 0, tx: 0, ty: 0 };
+const FINE = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const pointer = { x: -999, y: -999, in: false };
+let lens = 0;
+addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.in = true; }, { passive: true });
+document.addEventListener('pointerleave', () => { pointer.in = false; });
+document.documentElement.addEventListener('mouseleave', () => { pointer.in = false; });
 addEventListener('pointermove', e => { par.tx = (e.clientX / innerWidth - 0.5) * 2; par.ty = (e.clientY / innerHeight - 0.5) * 1.4; }, { passive: true });
 
 /* ---------------- tag sits just above the name ---------------- */
@@ -309,6 +317,12 @@ function director(time) {
   par.x += (par.tx - par.x) * 0.05; par.y += (par.ty - par.y) * 0.05;
   S.par = reduced ? [0, 0] : [par.x, par.y];
   S.depthK = depthK;
+  const cursorEl = document.getElementById('cursor');
+  const lensWant = FINE && !planOpen && pointer.in && !cursorEl.classList.contains('has-label') && !document.body.classList.contains('is-loading') ? 1 : 0;
+  lens += (lensWant - lens) * 0.14;
+  S.lens = reduced ? 0 : lens; S.mouse = [pointer.x, pointer.y];
+  S.lensR = clamp(Math.min(scene.W, scene.H) * 0.085, 46, 78);
+  cursorEl.classList.toggle('show-hint', lens > 0.5 && u < 40);
   S.fade = intro.fade;
   S.holo = holoS.holo; S.scan = holoS.scan; S.scanOn = holoS.scanOn; S.dim = Math.max(S.dim, holoS.dim);
 
@@ -318,6 +332,7 @@ function director(time) {
   const add = (k, rise) => {
     if (rise <= 0.001) return;
     const w = WORDS[k];
+    if (w.ring) { items.push({ ...w, font: serif, rise, angle: time * 0.11 + par.x * 0.7 + p * 2.2 }); return; }
     items.push({ ...w, font: serif, align: 'center', rise });
     if (w.lines2) items.push({ ...w, text: w.lines2, at: [w.at[0], w.at[1] + (w.gap || 0.1)], from: w.from + (w.gap || 0.1), font: serif, align: 'center', rise: clamp(rise * 1.15 - 0.15) });
   };

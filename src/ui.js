@@ -7,7 +7,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function initCursor() {
   if (!fine) return;
   const el = document.getElementById('cursor');
-  const dot = el.querySelector('.c-dot'), ring = el.querySelector('.c-ring');
+  const dot = el.querySelector('.c-dot'), ring = el.querySelector('.c-ring'), hint = el.querySelector('.c-hint');
   const lbl = document.getElementById('cursorLbl');
   const pos = { x: innerWidth / 2, y: innerHeight / 2 }, r = { ...pos };
   addEventListener('pointermove', e => { pos.x = e.clientX; pos.y = e.clientY; }, { passive: true });
@@ -17,6 +17,7 @@ export function initCursor() {
     r.x += (pos.x - r.x) * 0.18; r.y += (pos.y - r.y) * 0.18;
     dot.style.transform = `translate(${pos.x}px, ${pos.y}px)`;
     ring.style.transform = `translate(${r.x}px, ${r.y}px)`;
+    if (hint) hint.style.transform = `translate(${pos.x}px, ${pos.y + Math.min(innerWidth, innerHeight) * 0.085 + 14}px)`;
   });
   document.addEventListener('pointerover', e => {
     const t = e.target.closest('[data-cursor]');
