@@ -30,7 +30,7 @@ export class Clip {
     this.name = name; this.frames = frames;
     this.url = `/media/${name}-${MOBILE ? 'm' : 'd'}.mp4`;
     this.rect = MOBILE ? RECT_MOB : RECT_FULL;
-    this.w = MOBILE ? 640 : 1600; this.h = MOBILE ? 960 : 900;
+    this.w = MOBILE ? 720 : 1920; this.h = 1080;
     this.version = 1; this.ready = false; this.progress = 0;
     this.target = 0; this.shown = -1; this.seeking = false; this.frame = 0;
     this.first = new Still(name + '-first', `/media/${name}-first.webp`);

@@ -83,6 +83,10 @@ void main(){
     vec3 a=A(uv,dA), b=B(uv-dir*ring*.012,dB); float m=smoothstep(-.006,.006,edge);
     col=mix(b,a,m); depth=mix(dB,dA,m); col+=ring*.1+exp(-pow(edge/.002,2.))*.25;
     col=mix(col,col*.55,smoothstep(0.,.5,edge)*p*.6);
+  } else if(mode==6){
+    float q=p*p*(3.-2.*p);
+    vec3 a=A(uv,dA), b=B(uv,dB);
+    col=mix(a,b,q); depth=mix(dA,dB,q);
   } else {
     float q=p*p*(3.-2.*p), e=1.-q;
     vec3 a=A(uv+vec2(q*.25,0.),dA), b=B(uv-vec2(e*.75,0.),dB);
@@ -175,7 +179,7 @@ void main(){
 
   float v=smoothstep(1.25,.25,length((uv-.5)*vec2(asp*.9,1.)));
   col*=mix(.8,1.,v);
-  col+=(hash(uv*uRes+fract(uTime)*91.7)-.5)*.03;
+  col+=(hash(uv*uRes+fract(uTime)*91.7)-.5)*.012;
   col=mix(vec3(.071,.067,.059),col,uFade);
   gl_FragColor=vec4(col,1.);
 }`;
@@ -267,7 +271,7 @@ export class Scene {
 
 // A packed still: colour on top (W x H), depth below at half size (left half).
 export class PackedStill {
-  constructor(url, w = 1600, h = 900) {
+  constructor(url, w = 1920, h = 1080) {
     this.url = url; this.w = w; this.h = h; this.version = 1; this.rect = [0, 0, 1, 1];
     const H = h * 1.5; // texture height
     // bottom-left origin rects (texture is flipped on upload)

@@ -60,23 +60,18 @@
     </section>
 
     <section class="ch ch--scan" data-ch="scan">
-      <div class="panel">
-        <div class="panel__head">
-          <p class="label"><span class="dot"></span>Live scan</p>
-          <p class="panel__title">The estate, mapped</p>
+      <div class="specs">
+        <div class="specs__head">
+          <p class="label">The estate</p>
+          <p class="specs__title">Drawn around the boulder.</p>
         </div>
-        <div class="tiles">
-          <div class="tile" data-floor="all"><b><em data-count="9800">0</em></b><span>sq ft built</span></div>
-          <div class="tile" data-floor="ground"><b><em data-count="5">0</em></b><span>suites</span></div>
-          <div class="tile" data-floor="pool"><b><em data-count="32">0</em> m</b><span>infinity edge</span></div>
-          <div class="tile" data-floor="atrium"><b><em data-count="14">0</em> m</b><span>granite boulder</span></div>
+        <div class="specs__row">
+          <div class="spec" data-floor="all"><b><em data-count="9800">0</em></b><span>Square feet built</span></div>
+          <div class="spec" data-floor="upper"><b><em data-count="5">0</em></b><span>Suites</span></div>
+          <div class="spec" data-floor="pool"><b><em data-count="32">0</em> m</b><span>Infinity edge</span></div>
+          <div class="spec" data-floor="atrium"><b><em data-count="14">0</em> m</b><span>Granite boulder</span></div>
         </div>
-        <div class="floors" role="group" aria-label="Highlight a floor">
-          <button data-floor="ground" data-cursor="Show">Ground</button>
-          <button data-floor="upper" data-cursor="Show">Upper</button>
-          <button data-floor="pool" data-cursor="Show">Pool</button>
-        </div>
-        <button class="btn-plan magnetic" id="openPlan" data-cursor="Open">Open the 3D floor plan</button>
+        <button class="btn-plan magnetic" id="openPlan">View the floor plan<span aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></span></button>
       </div>
     </section>
 
@@ -157,7 +152,6 @@
     </div>
   </div>
 
-  <div id="cursor" aria-hidden="true"><i class="c-ring"><span id="cursorLbl"></span></i><i class="c-dot"></i><i class="c-hint">Scroll</i></div>
   <div class="grain" aria-hidden="true"></div>
   <main id="track"></main>
   <script type="module" src="/src/app.js"></script>

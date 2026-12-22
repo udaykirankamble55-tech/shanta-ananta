@@ -34,20 +34,20 @@ const SEGMENTS = [
   { id: 'scan', len: 190, kind: 'pack', pack: 'estate', scan: true, ch: 'The estate' },
   { id: 't-mist', len: 80, kind: 'trans', mode: 1, A: { pack: 'estate' }, B: { clip: 'court', f: 0 }, ch: 'Arrival' },
   { id: 'arrival', len: 200, kind: 'seq', clip: 'court', ch: 'Arrival' },
-  { id: 'arrival-h', len: 140, kind: 'pack', pack: 'court', word: 'court', pois: 'court', ch: 'Arrival' },
-  { id: 't-door', len: 90, kind: 'trans', mode: 2, A: { pack: 'court' }, B: { pack: 'atrium' }, c: [0.505, 0.47], zoomA: [1.04, 1.5], ch: 'The atrium' },
-  { id: 'atrium', len: 240, kind: 'pack', pack: 'atrium', zoom: [1.24, 1.04], word: 'atrium', pois: 'atrium', ch: 'The atrium' },
-  { id: 't-glass', len: 80, kind: 'trans', mode: 3, A: { pack: 'atrium' }, B: { clip: 'living', f: 0 }, ch: 'Living' },
+  { id: 'arrival-h', len: 140, kind: 'pack', pack: 'court', word: 'court', ch: 'Arrival' },
+  { id: 't-door', len: 90, kind: 'trans', mode: 6, A: { pack: 'court' }, B: { pack: 'atrium' }, focusA: [0.505, 0.5], zoomA: [1.02, 1.35], ch: 'The atrium' },
+  { id: 'atrium', len: 240, kind: 'pack', pack: 'atrium', zoom: [1.16, 1.02], word: 'atrium', ch: 'The atrium' },
+  { id: 't-glass', len: 80, kind: 'trans', mode: 6, A: { pack: 'atrium' }, B: { clip: 'living', f: 0 }, ch: 'Living' },
   { id: 'living', len: 200, kind: 'seq', clip: 'living', ch: 'Living' },
-  { id: 'living-h', len: 140, kind: 'pack', pack: 'living', word: 'living', pois: 'living', ch: 'Living' },
-  { id: 't-push', len: 80, kind: 'trans', mode: 5, A: { pack: 'living' }, B: { clip: 'dining', f: 0 }, ch: 'Dining' },
+  { id: 'living-h', len: 140, kind: 'pack', pack: 'living', word: 'living', ch: 'Living' },
+  { id: 't-push', len: 80, kind: 'trans', mode: 6, A: { pack: 'living' }, B: { clip: 'dining', f: 0 }, ch: 'Dining' },
   { id: 'dining', len: 200, kind: 'seq', clip: 'dining', ch: 'Dining' },
-  { id: 'dining-h', len: 140, kind: 'pack', pack: 'dining', word: 'dining', pois: 'dining', ch: 'Dining' },
-  { id: 't-iris', len: 80, kind: 'trans', mode: 4, A: { pack: 'dining' }, B: { clip: 'suite', f: 0 }, c: [0.5, 0.45], ch: 'Master suite' },
+  { id: 'dining-h', len: 140, kind: 'pack', pack: 'dining', word: 'dining', ch: 'Dining' },
+  { id: 't-iris', len: 80, kind: 'trans', mode: 6, A: { pack: 'dining' }, B: { clip: 'suite', f: 0 }, ch: 'Master suite' },
   { id: 'suite', len: 200, kind: 'seq', clip: 'suite', ch: 'Master suite' },
-  { id: 'suite-h', len: 140, kind: 'pack', pack: 'suite', word: 'suite', pois: 'suite', ch: 'Master suite' },
+  { id: 'suite-h', len: 140, kind: 'pack', pack: 'suite', word: 'suite', ch: 'Master suite' },
   { id: 't-fog', len: 100, kind: 'trans', mode: 1, A: { pack: 'suite' }, B: { pack: 'ridge' }, ch: 'Private viewing' },
-  { id: 'finale', len: 190, kind: 'pack', pack: 'ridge', zoom: [1.14, 1.04], word: 'finale', dusk: true, fy: 0.12, ch: 'Private viewing' },
+  { id: 'finale', len: 190, kind: 'pack', pack: 'ridge', zoom: [1.1, 1.02], word: 'finale', dusk: true, fy: 0.12, ch: 'Private viewing' },
 ];
 let acc = 0; SEGMENTS.forEach(s => { s.start = acc; acc += s.len; s.end = acc; });
 const TOTAL = acc, SEG = Object.fromEntries(SEGMENTS.map(s => [s.id, s]));
@@ -55,18 +55,19 @@ const TOTAL = acc, SEG = Object.fromEntries(SEGMENTS.map(s => [s.id, s]));
 // words set inside each scene, hidden behind real geometry by depth
 const WORDS = {
   hero:   { text: 'SHANTA  ANANTA', at: [0.5, 0.315], from: 0.64, depth: 0.3, fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, tint: 0 },
-  court:  { text: 'ARRIVE', at: [0.5, 0.45], from: 0.78, depth: 0.42, fit: 0.6, tracking: 0.08, spread: 0.2, tint: 0.2 },
-  atrium: { ring: true, text: 'ORIGIN  ·  DECCAN GRANITE  ·  2.5 BILLION YEARS  ·  ', cx: 0.47, cy: 0.4, rx: 0.47, ry: 0.075, size: 0.072, tracking: 0.06, depthFront: 0.93, depthBack: 0.15, tint: 0 },
-  living: { text: 'MORNINGS', at: [0.53, 0.6], from: 0.95, depth: 0.42, fit: 0.66, tracking: 0.06, spread: 0.18, tint: 0.45 },
-  dining: { text: 'GATHER', at: [0.3, 0.6], from: 0.95, depth: 0.5, fit: 0.44, tracking: 0.08, spread: 0.2, tint: 0.6 },
-  suite:  { text: 'STILLNESS', at: [0.56, 0.62], from: 0.95, depth: 0.5, fit: 0.7, tracking: 0.05, spread: 0.18, tint: 0.75 },
-  finale: { text: 'SHANTA  ANANTA', at: [0.5, 0.3], from: 0.64, depth: 0.3, fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, tint: 0.6 },
+  court:  { text: 'ARRIVE', at: [0.5, 0.45], from: 0.78, depth: 0.42, fit: 0.6, tracking: 0.08, spread: 0.2, tint: 0 },
+  atrium: { text: 'ORIGIN', at: [0.5, 0.34], from: 0.72, depth: 0.4, fit: 0.66, tracking: 0.08, spread: 0.2, tint: 0 },
+  living: { text: 'MORNINGS', at: [0.53, 0.6], from: 0.95, depth: 0.42, fit: 0.66, tracking: 0.06, spread: 0.18, tint: 0.33 },
+  dining: { text: 'GATHER', at: [0.3, 0.6], from: 0.95, depth: 0.5, fit: 0.44, tracking: 0.08, spread: 0.2, tint: 0.33 },
+  suite:  { text: 'STILLNESS', at: [0.56, 0.62], from: 0.95, depth: 0.5, fit: 0.7, tracking: 0.05, spread: 0.18, tint: 0 },
+  finale: { text: 'SHANTA  ANANTA', at: [0.5, 0.3], from: 0.64, depth: 0.3, fit: 0.9, maxCap: 0.17, tracking: 0.03, spread: 0.18, tint: 0 },
 };
 if (MOBILE) {
   WORDS.hero = { ...WORDS.hero, text: 'SHANTA', at: [0.5, 0.185], from: 0.5, fit: 0.78, maxCap: 1, lines2: 'ANANTA', gap: 0.075 };
   WORDS.finale = { ...WORDS.finale, text: 'SHANTA', at: [0.5, 0.185], from: 0.5, fit: 0.78, maxCap: 1, lines2: 'ANANTA', gap: 0.075 };
-  for (const k of ['court', 'living', 'dining', 'suite']) WORDS[k] = { ...WORDS[k], at: [0.5, WORDS[k].at[1]], fit: 0.86 };
-  WORDS.atrium = { ...WORDS.atrium, size: 0.05, rx: 0.3 };
+  for (const k of ['court', 'atrium', 'living', 'dining', 'suite']) WORDS[k] = { ...WORDS[k], at: [0.5, WORDS[k].at[1]], fit: 0.86 };
+  WORDS.atrium = { ...WORDS.atrium, at: [0.5, 0.34], fit: 0.86 };
+  WORDS.suite.tint = 0.33;
 }
 const wordRise = Object.fromEntries(Object.keys(WORDS).map(k => [k, { r: 0 }]));
 const CHAPTER_COPY = {
@@ -165,7 +166,7 @@ const polyGroups = Object.entries(ESTATE.polys).map(([k, list]) => {
 });
 const st = document.createElement('style'); st.textContent = '@keyframes march{to{stroke-dashoffset:-26}}'; document.head.appendChild(st);
 let polyFocus = null;
-$$('.tile, .floors button').forEach(li => {
+$$('.spec').forEach(li => {
   li.addEventListener('pointerenter', () => { polyFocus = li.dataset.floor; li.classList.add('is-on'); });
   li.addEventListener('pointerleave', () => { polyFocus = null; li.classList.remove('is-on'); });
   li.addEventListener('click', () => { polyFocus = li.dataset.floor; });
@@ -207,7 +208,7 @@ function setScan(on) {
   scanTl = on
     ? gsap.timeline().to(holoS, { dim: 0.3, duration: 0.8 }, 0)
         .fromTo(holoS, { scan: 0, scanOn: 1 }, { scan: 1.02, duration: reduced ? 0.01 : 2.2, ease: 'power1.inOut' }, 0.1)
-        .to(holoS, { holo: 0.42, duration: 1.6 }, 0.1).to(holoS, { scanOn: 0, duration: 0.4 }, 2.2)
+        .to(holoS, { holo: 0.3, duration: 1.6 }, 0.1).to(holoS, { scanOn: 0, duration: 0.4 }, 2.2)
         .to(holoS, { poly: 1, duration: 1.2, ease: 'power2.out' }, 1.0)
     : gsap.timeline().to(holoS, { dim: 0, holo: 0, scanOn: 0, poly: 0, duration: 0.6 });
 }
@@ -265,7 +266,7 @@ const intro = { z: 1, fade: 0, hero: 0 };
 let cur = null, depthK = 0;
 const chName = $('#chName');
 const layer = ref => ref.pack ? packs[ref.pack] : (clips[ref.clip].set(ref.f < 0 ? clips[ref.clip].frames - 1 : ref.f), vids[ref.clip]);
-const packZoom = (name, which) => { const s = SEGMENTS.find(x => x.kind === 'pack' && x.pack === name && x.zoom); return s ? s.zoom[which] : 1.04; };
+const packZoom = (name, which) => { const s = SEGMENTS.find(x => x.kind === 'pack' && x.pack === name && x.zoom); return s ? s.zoom[which] : 1.02; };
 
 function onSegment(seg, prev) {
   cur = seg;
@@ -297,18 +298,19 @@ function director(time) {
   S.fA = [0.5, 0.5]; S.fB = [0.5, 0.5];
   if (seg.kind === 'pack') {
     S.mode = 0; S.A = packs[seg.pack]; S.fA = [0.5, fyOf(seg)];
-    S.zA = seg.zoom ? lerp(seg.zoom[0], seg.zoom[1], ease(p)) : 1.04;
+    S.zA = seg.zoom ? lerp(seg.zoom[0], seg.zoom[1], ease(p)) : 1.02;
     kWant = 0.035;
     if (seg.dusk) S.dusk = ease(clamp(p * 1.4));
   } else if (seg.kind === 'seq') {
     const c = clips[seg.clip]; c.set(p * (c.frames - 1));
     if (seg.id === 'descent') S.fA = [0.5, lerp(0.12, 0.5, ease(clamp(p * 4)))];
-    S.mode = 0; S.A = vids[seg.clip]; S.zA = 1.04;
+    S.mode = 0; S.A = vids[seg.clip]; S.zA = 1.0;
   } else {
     S.mode = seg.mode; S.p = reduced ? Math.round(p) : p;
     S.A = layer(seg.A); S.B = layer(seg.B);
-    S.zA = seg.zoomA ? lerp(seg.zoomA[0], seg.zoomA[1], ease(clamp(p * 1.6))) : (seg.A.pack ? packZoom(seg.A.pack, 1) : 1.04);
-    S.zB = seg.B.pack ? packZoom(seg.B.pack, 0) : 1.04;
+    S.zA = seg.zoomA ? lerp(seg.zoomA[0], seg.zoomA[1], ease(p)) : (seg.A.pack ? packZoom(seg.A.pack, 1) : 1.0) * (1 + 0.04 * ease(p));
+    S.zB = (seg.B.pack ? packZoom(seg.B.pack, 0) : 1.0) * (1 + 0.05 * (1 - ease(p)));
+    if (seg.focusA) S.fA = seg.focusA;
     S.c = seg.c || [0.5, 0.5];
     if (seg.B.pack === 'ridge') S.fB = [0.5, 0.12];
   }
@@ -317,12 +319,8 @@ function director(time) {
   par.x += (par.tx - par.x) * 0.05; par.y += (par.ty - par.y) * 0.05;
   S.par = reduced ? [0, 0] : [par.x, par.y];
   S.depthK = depthK;
-  const cursorEl = document.getElementById('cursor');
-  const lensWant = FINE && !planOpen && pointer.in && !cursorEl.classList.contains('has-label') && !document.body.classList.contains('is-loading') ? 1 : 0;
-  lens += (lensWant - lens) * 0.14;
-  S.lens = reduced ? 0 : lens; S.mouse = [pointer.x, pointer.y];
+  S.lens = 0; S.mouse = [pointer.x, pointer.y];
   S.lensR = clamp(Math.min(scene.W, scene.H) * 0.085, 46, 78);
-  cursorEl.classList.toggle('show-hint', lens > 0.5 && u < 40);
   S.fade = intro.fade;
   S.holo = holoS.holo; S.scan = holoS.scan; S.scanOn = holoS.scanOn; S.dim = Math.max(S.dim, holoS.dim);
 
@@ -332,8 +330,7 @@ function director(time) {
   const add = (k, rise) => {
     if (rise <= 0.001) return;
     const w = WORDS[k];
-    if (w.ring) { items.push({ ...w, font: serif, rise, angle: time * 0.11 + par.x * 0.7 + p * 2.2 }); return; }
-    items.push({ ...w, font: serif, align: 'center', rise });
+    items.push({ ...w, font: serif, align: 'center', rise, tilt: 0 });
     if (w.lines2) items.push({ ...w, text: w.lines2, at: [w.at[0], w.at[1] + (w.gap || 0.1)], from: w.from + (w.gap || 0.1), font: serif, align: 'center', rise: clamp(rise * 1.15 - 0.15) });
   };
   if (seg.id === 'hero') add('hero', heroRise);
@@ -390,21 +387,29 @@ const markSplit = SplitText.create('.intro__mark span', { type: 'chars' });
 gsap.from(markSplit.chars, { opacity: 0, y: 6, filter: 'blur(6px)', duration: 1.4, stagger: 0.045, ease: 'power3.out', delay: 0.2 });
 gsap.from('.intro__meta', { opacity: 0, duration: 1.2, delay: 0.8 });
 
+let droneReady = false, introDone = false;
+const cueLbl = document.querySelector('.scrollcue span');
+const tryStart = () => { if (droneReady && introDone) { document.body.classList.remove('is-loading'); lenis.start(); cueLbl.textContent = 'Scroll'; } };
 async function boot() {
   if (scene) { S.A = packs.hero; S.fade = 0; }
   gsap.ticker.add(() => director(performance.now() / 1000));
-  await Promise.all([packs.hero.load(), document.fonts.load('500 100px "Bodoni Moda"'), document.fonts.ready]).catch(() => {});
-  setProgress(0.12);
-  const rest = Promise.all(Object.values(packs).map(p => p.img ? p : p.load()).concat(Object.values(clips).map(c => c.posters()))).catch(() => {});
-  await clips.drone.load(p => setProgress(0.12 + p * 0.8)).catch(e => console.error(e));
-  await rest; setProgress(1);
-  await new Promise(r => setTimeout(r, 500));
+  const fonts = Promise.all([document.fonts.load('500 100px "Bodoni Moda"'), document.fonts.ready]).catch(() => {});
+  setProgress(0.2);
+  await Promise.all([packs.hero.load(), fonts]).catch(() => {});
+  setProgress(0.7);
+  const drone = clips.drone.load(p => { if (introDone && !droneReady) cueLbl.textContent = `Loading ${Math.round(p * 100)}%`; })
+    .then(() => { droneReady = true; tryStart(); }).catch(e => { console.error(e); droneReady = true; tryStart(); });
+  await Promise.all(['estate', 'ridge'].map(k => packs[k].load())).catch(() => {});
+  setProgress(1);
+  await new Promise(r => setTimeout(r, 400));
   reveal();
+  await drone;
+  await Promise.all(Object.values(packs).map(p => p.img ? p : p.load()).concat(Object.values(clips).map(c => c.posters()))).catch(() => {});
   for (const k of ['court', 'living', 'dining', 'suite']) await clips[k].load().catch(e => console.error(e));
 }
 
 function reveal() {
-  const t = gsap.timeline({ onComplete: () => { document.body.classList.remove('is-loading'); lenis.start(); } });
+  const t = gsap.timeline({ onComplete: () => { introDone = true; if (!droneReady) cueLbl.textContent = 'Loading'; tryStart(); } });
   t.to(introLine, { scaleX: 1, opacity: 0, duration: 0.9, ease: 'expo.inOut' }, 0)
    .to(markSplit.chars, { opacity: 0, y: -6, filter: 'blur(6px)', duration: 0.7, stagger: 0.025, ease: 'power2.in' }, 0)
    .to('.intro__meta', { opacity: 0, duration: 0.5 }, 0)
@@ -425,5 +430,5 @@ addEventListener('resize', () => {
   plan && planOpen && plan.resize();
 });
 
-initCursor(); initMagnetic(); initSound(); initHold();
+initMagnetic(); initSound(); initHold();
 boot();
