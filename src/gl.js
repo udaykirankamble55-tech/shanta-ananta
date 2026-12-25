@@ -9,7 +9,7 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D uC, uD, uC2, uD2, uT;
 uniform vec2 uRes, uSize, uSize2, uFocus, uFocus2, uPar, uMouse;
-uniform float uZoom, uZoom2, uMix, uK, uDay, uTextOn, uTextT, uTextY, uMist, uTime, uSweep, uStars, uAlpha, uBlur, uArch, uLine, uDpr, uLift;
+uniform float uZoom, uZoom2, uMix, uK, uDay, uTextOn, uTextT, uTextY, uMist, uTime, uSweep, uStars, uAlpha, uBlur, uArch, uLine, uDpr, uLift, uTilt, uYaw, uReveal, uTN, uExt, uPivot;
 
 float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -63,11 +63,42 @@ void main(){
   if(uSweep > -1.){ float band = exp(-pow((uv.x*.8 + (1.-uv.y)*.6 - uSweep)*3.2, 2.)); col += vec3(1.,.78,.5) * band * .22 * smoothstep(.15,.6,d); }
   // stars in the far sky
   if(uStars > .001){ vec2 g = floor(uv*uRes/uDpr/3.); float h = hash(g); float s = step(.9965, h) * (.55 + .45*sin(uTime*2. + h*40.)); col += vec3(s) * uStars * (1.-smoothstep(.02,.12,d)) * smoothstep(.35,.75,uv.y); }
-  // headline behind the architecture: shown only where the scene is further away than uTextT
+  // headline living in the scene: a gently leaning plane that ripples like a breath of air,
+  // lit by the scene's own light (bevel from the glyph edges), a thin real thickness, a soft shadow,
+  // graded with the hour, and hidden wherever the architecture is nearer than uTextT. Mist flows over it after.
   if(uTextOn > .001){
-    vec4 t = texture2D(uT, vec2(uv.x, 1.-uv.y + uTextY));
-    float behind = smoothstep(uTextT + .035, uTextT - .035, d);
-    col = mix(col, t.rgb, t.a * behind * uTextOn);
+    vec2 s0 = vec2(uv.x, 1.-uv.y + uTextY);
+    s0 += vec2(-uPar.x, uPar.y) * (uTextT - .5) * uK;
+    float f = 1.7, c = cos(uTilt), sn = sin(uTilt), v = s0.y - uPivot, den = c*f - v*sn;
+    if(den > .02){
+      float w = v*f/den, z = w*sn;
+      float x = (s0.x-.5)*(f+z)/f;
+      float cy = cos(uYaw), sy = sin(uYaw);
+      x = x*f/max(cy*f - x*sy*2., .05);
+      vec2 st = vec2(.5 + x, uPivot + w);
+      st.y += sin(st.x*7. + uTime*.9)*.0022 + sin(st.x*13. - uTime*1.3)*.0009;
+      float behind = smoothstep(uTextT + .035, uTextT - .035, d) * uTextOn;
+      float rv = uReveal*(uTN + 4.);
+      #define TA(p) (texture2D(uT, p).a * smoothstep(0., 1.8, rv - texture2D(uT, p).r*21.25))
+      float front = TA(st);
+      // thin thickness behind the face
+      vec2 e = vec2(-sy*.0016 - .0004, .0013 + sn*.001);
+      float edge = 0.;
+      for(int i=1;i<6;i++){ edge = max(edge, TA(st + e*float(i)) * (1. - float(i)/7.)); }
+      // bevel lighting from the glyph's own edges
+      vec2 px = vec2(.0016, .0024);
+      vec2 n = vec2(TA(st - vec2(px.x,0.)) - TA(st + vec2(px.x,0.)), TA(st - vec2(0.,px.y)) - TA(st + vec2(0.,px.y)));
+      float lit = dot(n, normalize(vec2(-.7, .55)));
+      // soft shadow drifting onto the mist below
+      float sh = (TA(st - vec2(.004, .018)) + TA(st - vec2(-.003, .026)) + TA(st - vec2(0., .034))) / 3.;
+      col *= 1. - sh * .22 * behind * (1. - front);
+      vec3 rim = grade(vec3(.58,.55,.5), uDay, .6);
+      col = mix(col, rim, edge * (1. - front) * behind * .9);
+      vec3 face = grade(vec3(.97,.955,.93), uDay, .6);
+      face += vec3(1., .86, .66) * max(lit, 0.) * .55 - vec3(.16,.16,.18) * max(-lit, 0.);
+      face *= .94 + .06 * sin(st.x*3. + uTime*.4);
+      col = mix(col, face, front * behind);
+    }
   }
   // mist rolling through the valley, parted by the cursor
   if(uMist > .001){
@@ -147,23 +178,28 @@ class View {
   constructor(eng, el, o) {
     this.e = eng; this.el = el;
     this.s = { scene: o.scene, scene2: o.scene2 || null, zoom: 1.06, zoom2: 1, focus: o.focus || [.5, .5], focus2: o.focus2 || [.5, .5], mix: 0, k: o.k ?? .05, day: o.day ?? .33,
-      par: [0, 0], mist: 0, sweep: -9, stars: 0, alpha: 1, blur: 0, arch: o.arch ? 1 : 0, line: 1, textOn: 0, textT: o.textT ?? .3, textY: 0, lift: 0 };
+      par: [0, 0], mist: 0, sweep: -9, stars: 0, alpha: 1, blur: 0, arch: o.arch ? 1 : 0, line: 1, textOn: 0, textT: o.textT ?? .3, textY: 0, lift: 0, tilt: 1.3, yaw: 0, reveal: 0, ext: 1 };
     this.a = eng.scene(o.scene); if (o.scene2) this.b = eng.scene(o.scene2);
     this.text = o.text || null; this.tt = null;
     if (this.text) { this.buildText(); document.fonts && document.fonts.ready.then(() => this.buildText()); }
   }
   set(p) { Object.assign(this.s, p); if (p.scene2 && (!this.b || this.s.scene2 !== this.bName)) { this.b = this.e.scene(p.scene2); this.bName = p.scene2; } }
   buildText() {
-    const r = this.el.getBoundingClientRect(), dpr = this.e.dpr, W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
+    const r = this.el.getBoundingClientRect(), dpr = Math.min(this.e.dpr, 1.25), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     const t = this.text, mob = innerWidth < 760;
     const size = Math.round((mob ? t.mSize || t.size : t.size) * Math.min(r.width, 1800) * dpr);
     g.font = `${t.weight || 700} ${size}px ${t.family}`; g.fillStyle = t.color || '#F2EDE4'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     if ('fontStretch' in g) g.fontStretch = t.stretch || 'normal';
     g.font = `${t.weight || 700} ${size}px ${t.family}`;
-    if ('letterSpacing' in g) g.letterSpacing = (t.track || 0) * size + 'px';
+    if ('letterSpacing' in g) g.letterSpacing = '0px';
     const lines = (mob && t.mLines) || t.lines, lh = size * (t.lh || .95), y0 = (mob ? t.mY ?? t.y : t.y) * H;
-    lines.forEach((ln, i) => g.fillText(ln, W / 2, y0 + i * lh));
+    let idx = 0; g.textAlign = 'left';
+    lines.forEach((ln, li) => {
+      const wTot = g.measureText(ln).width; let x = W / 2 - wTot / 2;
+      for (const ch of ln) { g.fillStyle = `rgb(${Math.min(255, idx * 12)},255,255)`; g.fillText(ch, x, y0 + li * lh); x += g.measureText(ch).width + (t.track || 0) * size; if (ch !== ' ') idx++; }
+    });
+    this.tn = idx; this.pivot = (y0 + (lines.length - 1) * lh) / H;
     const gl = this.e.gl; if (this.tt) gl.deleteTexture(this.tt);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     this.tt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tt);
@@ -191,6 +227,7 @@ class View {
     gl.uniform1f(u.uTextOn, this.tt ? s.textOn : 0); gl.uniform1f(u.uTextT, s.textT); gl.uniform1f(u.uTextY, s.textY);
     gl.uniform1f(u.uMist, s.mist); gl.uniform2f(u.uMouse, (mouse.x - r.left) / r.width, 1 - (mouse.y - r.top) / r.height);
     gl.uniform1f(u.uTime, e.time); gl.uniform1f(u.uSweep, s.sweep); gl.uniform1f(u.uStars, s.stars); gl.uniform1f(u.uAlpha, s.alpha);
+    gl.uniform1f(u.uTilt, s.tilt); gl.uniform1f(u.uYaw, s.yaw); gl.uniform1f(u.uReveal, s.reveal); gl.uniform1f(u.uTN, this.tn || 1); gl.uniform1f(u.uExt, s.ext); gl.uniform1f(u.uPivot, this.pivot || .5);
     gl.uniform1f(u.uBlur, s.blur); gl.uniform1f(u.uArch, s.arch); gl.uniform1f(u.uLine, s.line); gl.uniform1f(u.uDpr, d); gl.uniform1f(u.uLift, s.lift);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
