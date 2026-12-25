@@ -16,13 +16,12 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <canvas id="gl" aria-hidden="true"></canvas>
+  <canvas id="fg" aria-hidden="true"></canvas>
   <div class="cursor" id="cursor" aria-hidden="true"><span id="cursorT"></span></div>
 
-  <!-- intro: night on the real ridge, the sun rises, the name appears in ivory with a sweep of light -->
+  <!-- intro: a veil of mist while the ridge loads -->
   <div class="intro" id="intro" aria-hidden="true">
     <div class="intro__veil" id="introVeil"></div>
-    <p class="intro__name" id="introName">Shanta Ananta</p>
-    <p class="intro__sub" id="introSub"><span>A private estate</span><i></i><span>Hyderabad</span></p>
     <p class="intro__pct" id="introPct">00</p>
   </div>
 
@@ -37,13 +36,16 @@
     <section class="hero" id="top" aria-labelledby="h1">
       <div class="stick">
         <div class="frame" id="vHero" data-cursor="Look around"></div>
-        <h1 id="h1" class="vh">Above the mist. Shanta Ananta, a private estate on a granite ridge outside Hyderabad.</h1>
+        <p class="title title--name" id="tName" aria-hidden="true">Shanta Ananta</p>
+        <h1 class="title" id="h1" aria-label="Above the mist.">Above the mist.</h1>
+        <h2 class="title title--atrium" id="tAtrium" aria-label="Built around the rock.">Built around the rock.</h2>
+      </div>
+      <div class="ui">
         <div class="hero__foot" id="heroFoot">
           <p class="hero__p">A private estate on a granite ridge outside Hyderabad. One house, built around the rocks it found.</p>
           <a class="btn btn--ivory" href="#visit" data-cursor="Book"><span class="lbl"><span>Book a private visit</span><span aria-hidden="true">Book a private visit</span></span><i class="arr" aria-hidden="true"></i></a>
         </div>
         <p class="hero__hint" id="heroHint"><i></i>Scroll to arrive</p>
-        <h2 class="vh">Built around the rock.</h2>
         <p class="dive__cap" id="diveCap"><span>The atrium</span>A glass ring around the ridge's own boulder, open to the sky.</p>
       </div>
     </section>
@@ -122,7 +124,9 @@
     <section class="night" id="visit" aria-labelledby="visitH">
       <div class="stick">
         <div class="frame" id="vNight"></div>
-        <h2 id="visitH" class="vh">Come at sunrise.</h2>
+        <h2 class="title" id="visitH" aria-label="Come at sunrise.">Come at sunrise.</h2>
+      </div>
+      <div class="ui">
         <div class="book" id="book">
           <p class="book__t">Book a private visit</p>
           <p class="book__s">Visits are by appointment only, so you have the ridge to yourself.</p>

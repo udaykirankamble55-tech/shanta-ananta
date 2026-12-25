@@ -9,7 +9,7 @@ precision highp float;
 varying vec2 vUv;
 uniform sampler2D uC, uD, uC2, uD2, uT;
 uniform vec2 uRes, uSize, uSize2, uFocus, uFocus2, uPar, uMouse;
-uniform float uZoom, uZoom2, uMix, uK, uDay, uTextOn, uTextT, uTextY, uMist, uTime, uSweep, uStars, uAlpha, uBlur, uArch, uLine, uDpr, uLift, uTilt, uYaw, uReveal, uTN, uExt, uPivot;
+uniform float uFg, uZoom, uZoom2, uMix, uK, uDay, uTextOn, uTextT, uTextY, uMist, uTime, uSweep, uStars, uAlpha, uBlur, uArch, uLine, uDpr, uLift, uTilt, uYaw, uReveal, uTN, uExt, uPivot;
 
 float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
@@ -101,13 +101,23 @@ void main(){
     }
   }
   // mist rolling through the valley, parted by the cursor
+  float ma = 0.;
   if(uMist > .001){
     vec2 mp = vec2(uv.x*asp, uv.y)*2.2 + vec2(uTime*.035, uTime*.012);
     float m = fbm(mp + fbm(mp*1.7 - uTime*.02)*.8);
     float hole = smoothstep(.06, .34, distance(vec2(uv.x*asp, uv.y), vec2(uMouse.x*asp, uMouse.y)));
-    float a = clamp((smoothstep(.2, .8, m)*.75 + .5*uMist*uMist) * uMist * (1.12 - d*.5) * mix(1., hole, .85), 0., 1.);
-    col = mix(col, vec3(.93,.92,.9), a);
+    ma = clamp((smoothstep(.2, .8, m)*.75 + .5*uMist*uMist) * uMist * (1.12 - d*.5) * mix(1., hole, .85), 0., 1.);
   }
+  vec3 mc = vec3(.93,.92,.9);
+  // foreground pass: only what is nearer than the headline, plus the mist that drifts in front of it
+  if(uFg > .5){
+    float near = smoothstep(uTextT - .03, uTextT + .03, d) * uAlpha;
+    float fm = ma * .55 * uAlpha;
+    col += (hash(uv*uRes + fract(uTime)*91.) - .5) * .035;
+    gl_FragColor = vec4(col*near*(1.-fm) + mc*fm, near + fm*(1.-near));
+    return;
+  }
+  col = mix(col, mc, ma*.6);
   col += uLift;
   // arched window: rounded top, hairline brass edge
   float alpha = uAlpha;
@@ -127,8 +137,8 @@ void main(){
 }`;
 
 export class Diorama {
-  constructor(canvas) {
-    this.canvas = canvas;
+  constructor(canvas, opt = {}) {
+    this.canvas = canvas; this.fg = !!opt.fg;
     const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
     if (!gl) throw new Error('no webgl');
     this.gl = gl; this.views = []; this.tex = new Map(); this.time = 0;
@@ -228,6 +238,7 @@ class View {
     gl.uniform1f(u.uMist, s.mist); gl.uniform2f(u.uMouse, (mouse.x - r.left) / r.width, 1 - (mouse.y - r.top) / r.height);
     gl.uniform1f(u.uTime, e.time); gl.uniform1f(u.uSweep, s.sweep); gl.uniform1f(u.uStars, s.stars); gl.uniform1f(u.uAlpha, s.alpha);
     gl.uniform1f(u.uTilt, s.tilt); gl.uniform1f(u.uYaw, s.yaw); gl.uniform1f(u.uReveal, s.reveal); gl.uniform1f(u.uTN, this.tn || 1); gl.uniform1f(u.uExt, s.ext); gl.uniform1f(u.uPivot, this.pivot || .5);
+    gl.uniform1f(u.uFg, e.fg ? 1 : 0);
     gl.uniform1f(u.uBlur, s.blur); gl.uniform1f(u.uArch, s.arch); gl.uniform1f(u.uLine, s.line); gl.uniform1f(u.uDpr, d); gl.uniform1f(u.uLift, s.lift);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
