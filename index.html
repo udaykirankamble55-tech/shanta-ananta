@@ -3,62 +3,143 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Shanta Ananta · Private Estate, Hyderabad</title>
-  <meta name="description" content="Shanta Ananta, a private estate on a granite ridge outside Hyderabad, shown as one unbroken take. A concept project by No Template Studio." />
-  <meta name="theme-color" content="#0b0a08" />
+  <title>Shanta Ananta · A private estate above the mist, Hyderabad</title>
+  <meta name="description" content="Shanta Ananta, a private estate on a granite ridge outside Hyderabad. Live a day in the house, from mist at dawn to stars at night. A concept by No Template Studio." />
+  <meta name="theme-color" content="#0e0c0a" />
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preload" href="/m/ridge.webp" as="image" />
+  <link rel="preload" href="/m/ridge-d.webp" as="image" />
 </head>
-<body class="is-loading">
-  <canvas id="film" aria-hidden="true"></canvas>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="cursor" id="cursor" aria-hidden="true"><span id="cursorT"></span></div>
 
-  <!-- letterbox: the intro curtains become the film's bars -->
-  <div class="bar bar--t" id="barT">
-    <div class="bar__in">
-      <a class="mark" href="#" data-goto="0" aria-label="Shanta Ananta, back to the start">SHANTA ANANTA</a>
-      <p class="scene" aria-live="polite"><span class="scene__n" id="sceneN">SC 01</span><span class="scene__t" id="sceneT">The ridge</span></p>
-      <div class="bar__r">
-        <button class="ghost" id="soundBtn" aria-pressed="false"><span class="eq"><i></i><i></i><i></i></span><span id="soundLbl">Sound</span></button>
-        <button class="pill" data-goto="end">Private viewing</button>
+  <!-- intro: the name forms in the mist -->
+  <div class="intro" id="intro" aria-hidden="true">
+    <p class="intro__name" id="introName">Shanta Ananta</p>
+    <p class="intro__sub"><span>A private estate</span><span>Hyderabad</span></p>
+    <p class="intro__load"><i id="introBar"></i></p>
+  </div>
+
+  <header class="nav" id="nav">
+    <a class="nav__mark" href="#top" aria-label="Shanta Ananta, back to the top">Shanta Ananta</a>
+    <p class="nav__clock" aria-live="off"><b id="clock">06:00</b><span id="clockT">Dawn on the ridge</span></p>
+    <a class="btn btn--glass" href="#visit" data-cursor="Book"><span class="lbl"><span>Private visit</span><span aria-hidden="true">Private visit</span></span></a>
+  </header>
+
+  <main id="main">
+    <!-- 1 · dawn: the ridge -->
+    <section class="hero" id="top" aria-labelledby="h1">
+      <div class="stick">
+        <div class="frame" id="vHero" data-cursor="Look around"></div>
+        <h1 id="h1" class="vh">Above the mist. Shanta Ananta, a private estate on a granite ridge outside Hyderabad.</h1>
+        <div class="hero__foot" id="heroFoot">
+          <p class="hero__p">A private estate on a granite ridge outside Hyderabad. One house, built around the rocks it found.</p>
+          <a class="btn btn--ivory" href="#visit" data-cursor="Book"><span class="lbl"><span>Book a private visit</span><span aria-hidden="true">Book a private visit</span></span><i class="arr" aria-hidden="true"></i></a>
+        </div>
+        <p class="hero__hint" id="heroHint"><i></i>Scroll to arrive</p>
+        <h2 class="vh">Built around the rock.</h2>
+        <p class="dive__cap" id="diveCap"><span>The atrium</span>A glass ring around the ridge's own boulder, open to the sky.</p>
       </div>
-    </div>
-  </div>
-  <div class="bar bar--b" id="barB">
-    <div class="bar__in">
-      <p class="tc"><span id="tc">00:00:00:00</span><i class="tc__line"><i id="tcFill"></i></i></p>
-      <p class="sub" id="sub" aria-live="polite"></p>
-      <div class="bar__act" id="act">
-        <button class="cta" data-goto="end"><span>Request a private viewing</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></button>
+    </section>
+
+    <!-- 3 · morning statement on ivory -->
+    <section class="estate" id="estate" aria-labelledby="estH">
+      <h2 id="estH" class="vh">The estate</h2>
+      <p class="estate__t" id="estT">Nothing on this ridge was moved. The boulders stayed. The trees stayed. The house found its way between them, in stone, glass and warm teak.</p>
+      <figure class="estate__fig">
+        <div class="frame frame--wide" id="vPool" data-cursor="Look around"></div>
+        <figcaption><span>The pool</span>It runs to the edge of the ridge and keeps going, into the valley.</figcaption>
+      </figure>
+    </section>
+
+    <!-- 4 · the hours: a day, room by room -->
+    <section class="hours" id="hours" aria-labelledby="hoursH">
+      <div class="hours__pin">
+        <h2 id="hoursH" class="hours__h">A day in<br>the house.</h2>
+        <div class="hours__track" id="hoursTrack">
+          <article class="hour" data-scene="court" data-day=".06">
+            <div class="frame frame--arch" data-cursor="Look around"></div>
+            <div class="hour__txt"><p class="hour__time">06:40</p><h3>Morning begins in the stone court.</h3><p>Light climbs over the boulders and lands on still water.</p></div>
+          </article>
+          <article class="hour" data-scene="living" data-day=".33">
+            <div class="frame frame--arch" data-cursor="Look around"></div>
+            <div class="hour__txt"><p class="hour__time">12:15</p><h3>Noon, with the hills inside.</h3><p>Glass from floor to ceiling, so the valley becomes the wall.</p></div>
+          </article>
+          <article class="hour" data-scene="dining" data-day=".64">
+            <div class="frame frame--arch" data-cursor="Look around"></div>
+            <div class="hour__txt"><p class="hour__time">17:50</p><h3>Golden hour at one long table.</h3><p>Teak, stone and the last light, set for the people you love.</p></div>
+          </article>
+          <article class="hour" data-scene="suite" data-day=".93">
+            <div class="frame frame--arch" data-cursor="Look around"></div>
+            <div class="hour__txt"><p class="hour__time">21:30</p><h3>Night, quiet as the ridge.</h3><p>Wake to fog drifting through the valley below.</p></div>
+          </article>
+        </div>
+        <div class="hours__bar" aria-hidden="true"><i id="hoursFill"></i></div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- intro -->
-  <div id="intro">
-    <p class="intro__mark"><span>SHANTA ANANTA</span></p>
-    <div class="intro__line"><i></i></div>
-    <p class="intro__meta"><span>A film in one take</span><span id="introPct">0</span></p>
-  </div>
+    <!-- 5 · the plan -->
+    <section class="plan" aria-labelledby="planH">
+      <div class="plan__in">
+        <div class="plan__copy">
+          <h2 id="planH" class="plan__h">Every room<br>faces the valley.</h2>
+          <p>One level, laid along the ridge. Point at a room to look inside.</p>
+        </div>
+        <div class="plan__draw">
+          <svg viewBox="0 0 800 460" class="plan__svg" id="planSvg" role="img" aria-label="Floor plan of Shanta Ananta: court, atrium, living, dining, suite, terrace and pool">
+            <g class="pl">
+              <path d="M40 60 H330 V250 H40 Z"/>
+              <path d="M330 60 H520 V250 H330"/>
+              <circle cx="425" cy="155" r="70"/>
+              <path d="M520 40 H760 V250 H520"/>
+              <path d="M640 40 V250"/>
+              <path d="M40 250 H760"/>
+              <path d="M90 300 H720 V380 H90 Z"/>
+              <path d="M180 250 V300 M620 250 V300"/>
+              <path d="M40 120 H110 M260 60 V130 M560 140 H600 M700 140 H740"/>
+            </g>
+            <g class="rooms">
+              <a href="#hours" class="rm" data-room="court"><rect x="40" y="60" width="290" height="190"/><text x="185" y="160">Court</text></a>
+              <a href="#hours" class="rm" data-room="atrium"><circle cx="425" cy="155" r="70"/><text x="425" y="160">Atrium</text></a>
+              <a href="#hours" class="rm" data-room="living"><rect x="520" y="40" width="120" height="210"/><text x="580" y="150">Living</text></a>
+              <a href="#hours" class="rm" data-room="suite"><rect x="640" y="40" width="120" height="210"/><text x="700" y="150">Suite</text></a>
+              <a href="#hours" class="rm" data-room="dining"><rect x="330" y="225" width="190" height="25" class="thin"/><text x="425" y="285">Dining</text></a>
+              <a href="#estate" class="rm" data-room="pool"><rect x="90" y="300" width="630" height="80"/><text x="405" y="346">Pool</text></a>
+            </g>
+          </svg>
+          <figure class="peek" id="peek" aria-hidden="true"><img id="peekImg" alt="" src="/m/court.webp" width="1440" height="810"></figure>
+        </div>
+      </div>
+    </section>
 
-  <!-- finale: hold to request -->
-  <div class="finale" id="finale">
-    <div class="hold" id="hold">
-      <button class="hold__btn" id="holdBtn" aria-describedby="holdHint"><span class="hold__fill"></span><span class="hold__label"><span class="hl hl--a">Hold to request a private viewing</span><span class="hl hl--b">Keep holding</span></span></button>
-      <p class="hold__hint" id="holdHint">Viewings are private, by appointment, at sunrise</p>
-    </div>
-    <div class="confirmed" id="confirmed" hidden>
-      <p class="confirmed__t">Request received.</p>
-      <p class="confirmed__b">Shanta Ananta is a concept estate by No Template Studio, made from AI-generated footage and hand-built code.</p>
-      <a class="cta" href="https://notemplatestudio.in" target="_blank" rel="noopener"><span>Visit No Template Studio</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></a>
-    </div>
-    <canvas id="burst" aria-hidden="true"></canvas>
-  </div>
+    <!-- 6 · night: come at sunrise -->
+    <section class="night" id="visit" aria-labelledby="visitH">
+      <div class="stick">
+        <div class="frame" id="vNight"></div>
+        <h2 id="visitH" class="vh">Come at sunrise.</h2>
+        <div class="book" id="book">
+          <p class="book__t">Book a private visit</p>
+          <p class="book__s">Visits are by appointment only, so you have the ridge to yourself.</p>
+          <div class="book__row" role="group" aria-label="Pick a day"><button class="chip on" aria-pressed="true">Saturday</button><button class="chip" aria-pressed="false">Sunday</button><button class="chip" aria-pressed="false">A weekday</button></div>
+          <div class="book__row" role="group" aria-label="Pick a time"><button class="chip on" aria-pressed="true">At sunrise</button><button class="chip" aria-pressed="false">At golden hour</button></div>
+          <button class="btn btn--ivory book__go" id="bookGo" data-cursor="Request"><span class="lbl"><span>Request my visit</span><span aria-hidden="true">Request my visit</span></span><i class="arr" aria-hidden="true"></i></button>
+          <p class="book__done" id="bookDone" hidden>Request noted. Shanta Ananta is a concept estate by No Template Studio, so no one will call. A studio like ours can build this for your project.</p>
+        </div>
+      </div>
+    </section>
+  </main>
 
-  <h1 class="sr">Shanta Ananta, a private estate on a granite ridge outside Hyderabad</h1>
-  <div class="grain" aria-hidden="true"></div>
-  <main id="track"></main>
-  <script type="module" src="/src/one/main.js"></script>
+  <footer class="foot">
+    <p class="foot__mark">Shanta Ananta</p>
+    <p>A concept estate by No Template Studio, made with AI-generated imagery and hand-built code.</p>
+    <a href="https://notemplatestudio.in" target="_blank" rel="noopener" data-cursor="Visit">notemplatestudio.in ↗</a>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
