@@ -76,7 +76,8 @@ void main(){
       float cy = cos(uYaw), sy = sin(uYaw);
       x = x*f/max(cy*f - x*sy*2., .05);
       vec2 st = vec2(.5 + x, uPivot + w);
-      st.y += sin(st.x*7. + uTime*.9)*.0022 + sin(st.x*13. - uTime*1.3)*.0009;
+      st.y += sin(st.x*7. + uTime*.9)*.0016 + sin(st.x*13. - uTime*1.3)*.0007;
+
       float behind = smoothstep(uTextT + .035, uTextT - .035, d) * uTextOn;
       float rv = uReveal*(uTN + 4.);
       #define TA(p) (texture2D(uT, p).a * smoothstep(0., 1.8, rv - texture2D(uT, p).r*21.25))
@@ -194,28 +195,50 @@ class View {
     if (this.text) { this.buildText(); document.fonts && document.fonts.ready.then(() => this.buildText()); }
   }
   set(p) { Object.assign(this.s, p); if (p.scene2 && (!this.b || this.s.scene2 !== this.bName)) { this.b = this.e.scene(p.scene2); this.bName = p.scene2; } }
+  // lay out one or more groups of headline lines; letters keep their own slots so they can be animated one by one
   buildText() {
     const r = this.el.getBoundingClientRect(), dpr = Math.min(this.e.dpr, 1.25), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    const t = this.text, mob = innerWidth < 760;
-    const size = Math.round((mob ? t.mSize || t.size : t.size) * Math.min(r.width, 1800) * dpr);
-    g.font = `${t.weight || 700} ${size}px ${t.family}`; g.fillStyle = t.color || '#F2EDE4'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    if ('fontStretch' in g) g.fontStretch = t.stretch || 'normal';
-    g.font = `${t.weight || 700} ${size}px ${t.family}`;
-    if ('letterSpacing' in g) g.letterSpacing = '0px';
-    const lines = (mob && t.mLines) || t.lines, lh = size * (t.lh || .95), y0 = (mob ? t.mY ?? t.y : t.y) * H;
-    let idx = 0; g.textAlign = 'left';
-    lines.forEach((ln, li) => {
-      const wTot = g.measureText(ln).width; let x = W / 2 - wTot / 2;
-      for (const ch of ln) { g.fillStyle = `rgb(${Math.min(255, idx * 12)},255,255)`; g.fillText(ch, x, y0 + li * lh); x += g.measureText(ch).width + (t.track || 0) * size; if (ch !== ' ') idx++; }
+    if (!this.tc || this.tc.width !== W || this.tc.height !== H) { this.tc = document.createElement('canvas'); this.tc.width = W; this.tc.height = H; this.tg = this.tc.getContext('2d'); }
+    const g = this.tg, mob = innerWidth < 760, groups = Array.isArray(this.text) ? this.text : [this.text];
+    this.letters = [];
+    groups.forEach((t, gi) => {
+      const size = Math.round((mob ? t.mSize || t.size : t.size) * Math.min(r.width, 1800) * dpr);
+      if ('fontStretch' in g) g.fontStretch = t.stretch || 'normal';
+      g.font = `${t.weight || 700} ${size}px ${t.family}`;
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+      const lines = (mob && t.mLines) || t.lines, lh = size * (t.lh || .95), y0 = (mob ? t.mY ?? t.y : t.y) * H;
+      let n = 0;
+      lines.forEach((ln, li) => {
+        const tw = [...ln].reduce((s, ch) => s + g.measureText(ch).width + (t.track || 0) * size, 0) - (t.track || 0) * size;
+        let x = W / 2 - tw / 2;
+        for (const ch of ln) { const w = g.measureText(ch).width; if (ch !== ' ') this.letters.push({ ch, x, y: y0 + li * lh, w, size, font: g.font, stretch: t.stretch || 'normal', g: gi, i: n++, line: li }); x += w + (t.track || 0) * size; }
+      });
+      groups[gi].n = n;
     });
-    this.tn = idx; this.pivot = (y0 + (lines.length - 1) * lh) / H;
-    const gl = this.e.gl; if (this.tt) gl.deleteTexture(this.tt);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    this.tt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tt);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.groups = groups; this.sig = '';
+    this.paint(this.painter || (() => ({ a: 1 })));
+    this.tn = 1;
+  }
+  // draw every letter with its own offset, opacity and blur, then upload; skipped when nothing changed
+  paint(fn) {
+    this.painter = fn; if (!this.tg) return;
+    const H = this.tc.height, W = this.tc.width, poses = this.letters.map(l => fn(l, this.groups[l.g].n));
+    const sig = poses.map(p => `${(p.a ?? 1).toFixed(3)}|${(p.dy || 0).toFixed(4)}|${(p.dx || 0).toFixed(4)}|${(p.b || 0).toFixed(1)}`).join(',');
+    if (sig === this.sig) return; this.sig = sig;
+    const g = this.tg; g.clearRect(0, 0, W, H); g.fillStyle = '#000'; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    this.letters.forEach((l, k) => {
+      const p = poses[k], a = p.a ?? 1; if (a <= .002) return;
+      if ('fontStretch' in g) g.fontStretch = l.stretch; g.font = l.font;
+      g.globalAlpha = Math.min(1, a); g.filter = p.b > .3 ? `blur(${(p.b * this.e.dpr).toFixed(1)}px)` : 'none';
+      g.fillText(l.ch, l.x + (p.dx || 0) * W, l.y + (p.dy || 0) * H);
+    });
+    g.globalAlpha = 1; g.filter = 'none';
+    const gl = this.e.gl;
+    if (!this.tt) { this.tt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tt);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.bindTexture(gl.TEXTURE_2D, this.tt);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.tc);
   }
   draw() {
     if (!this.a.ready || this.s.alpha <= .001) return;

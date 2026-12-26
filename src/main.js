@@ -1,7 +1,5 @@
 // Shanta Ananta · a day on the ridge. No Template Studio, 2026.
 import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource/syne/600.css';
-import '@fontsource/syne/700.css';
 import './style.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -23,47 +21,32 @@ lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.lagSmoothing(0);
 $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const id = a.getAttribute('href'); if (id.length < 2) return; e.preventDefault(); lenis.scrollTo(id === '#top' ? 0 : id, { duration: 2.2, easing: t => 1 - Math.pow(1 - t, 4) }); }));
 
-/* ---------- the diorama engine: a background pass and a foreground pass ---------- */
-const eng = new Diorama($('#gl')), fg = new Diorama($('#fg'), { fg: true });
-const pair = (el, o) => [eng.add(el, o), fg.add(el, o)];
-const [vHero, fHero] = pair($('#vHero'), { scene: 'ridge', focus: [.5, .56], day: 0, k: .05, textT: .24 });
-const [vDive, fDive] = pair($('#vHero'), { scene: 'ridge', scene2: 'atrium', focus: [.5, .67], focus2: [.5, .62], day: .04, k: .05, textT: .14 });
+/* ---------- the diorama engine ---------- */
+const eng = new Diorama($('#gl'));
+const FONT = "'Archivo Variable', system-ui, sans-serif";
+const H1 = (lines, y, o = {}) => ({ lines, y, size: .098, mSize: .15, mY: y - .1, family: FONT, stretch: 'expanded', weight: 660, lh: .9, track: -.018, ...o });
+const NAME = H1(['Shanta Ananta'], .27, { size: .09, mSize: .12, mLines: ['Shanta', 'Ananta'] });
+const HEAD = H1(['Above the mist.'], .27, { mLines: ['Above', 'the mist.'] });
+const vHero = eng.add($('#vHero'), { scene: 'ridge', focus: [.5, .56], day: 0, k: .05, textT: .24, text: [NAME, HEAD] });
+const vDive = eng.add($('#vHero'), { scene: 'ridge', scene2: 'atrium', focus: [.5, .67], focus2: [.5, .62], day: .04, k: .05, textT: .14, text: H1(['Built around', 'the rock.'], .17, { size: .1, mSize: .14, mY: .12 }) });
 const vPool = eng.add($('#vPool'), { scene: 'pool', focus: [.5, .5], day: .16, k: .045 });
 const hourViews = $$('.hour').map(h => eng.add($('.frame', h), { scene: h.dataset.scene, arch: true, day: +h.dataset.day, k: .06, focus: [.5, .5] }));
-const [vNight, fNight] = pair($('#vNight'), { scene: 'ridge', focus: [.5, .55], day: 1, k: .05, textT: .24 });
-vDive.set({ alpha: 0 }); fDive.set({ alpha: 0 });
+const vNight = eng.add($('#vNight'), { scene: 'ridge', focus: [.5, .55], day: 1, k: .05, textT: .24, text: H1(['Come at sunrise.'], .27, { mLines: ['Come at', 'sunrise.'] }) });
+[vHero, vDive, vNight].forEach(v => v.set({ tilt: 0, reveal: 1, textOn: 1 }));
+vDive.set({ alpha: 0 });
 vNight.set({ stars: 1, zoom: 1.1, mist: .18 });
-const mirror = () => { for (const [b, f] of [[vHero, fHero], [vDive, fDive], [vNight, fNight]]) { const t = f.s.textT; Object.assign(f.s, b.s); f.s.textT = t; f.s.textOn = 0; } };
 
-/* ---------- headline letters that live inside the photo ---------- */
-class Title {
-  constructor(el, seed = 1) {
-    this.el = el;
-    el.innerHTML = el.textContent.trim().split(' ').map(w => `<span class="wd">${[...w].map(c => `<span class="l">${c}</span>`).join('')}</span>`).join(' ');
-    this.L = $$('.l', el).map((e, i) => ({ e, i, zb: Math.sin(i * 1.7 + seed) * 70, r: (Math.sin(i * 12.9898 + seed * 7) * 43758.5453) % 1, x: 0, y: 0, z: 0, rx: 0, ry: 0, o: 0, b: 0 }));
-    this.L.forEach(l => { l.r = Math.abs(l.r); });
-  }
-  // move every letter to a pose; f(l) returns partial pose
-  set(f) { this.L.forEach(l => Object.assign(l, f(l))); }
-  draw(mx, my, t, extra = () => ({})) {
-    const vh = innerHeight / 100;
-    for (const l of this.L) {
-      const e = extra(l), x = l.x + (e.x || 0), y = l.y + (e.y || 0) + Math.sin(t * .7 + l.i * .8) * 3, z = l.z + (e.z || 0) + l.zb * .25;
-      const o = l.o * (e.o ?? 1), b = l.b + (e.b || 0);
-      l.e.style.transform = `translate3d(${x + mx * (40 + l.zb * .6)}px,${y + my * (24 + l.zb * .3)}px,${z}px) rotateX(${l.rx + (e.rx || 0) + my * -6}deg) rotateY(${l.ry + (e.ry || 0) + mx * 10}deg)`;
-      l.e.style.opacity = o;
-      l.e.style.filter = b > .2 ? `blur(${b.toFixed(1)}px)` : '';
-    }
-  }
-}
-const tName = new Title($('#tName'), 2), tHero = new Title($('#h1'), 5), tAtrium = new Title($('#tAtrium'), 9), tNight = new Title($('#visitH'), 3);
-// letters waiting deep in the mist, scattered
-const scatter = l => ({ x: (l.r - .5) * innerWidth * 1.1, y: (Math.sin(l.i * 3.1) * .5) * innerHeight * .6, z: -1800 - l.r * 1200, rx: (l.r - .5) * 140, ry: (l.r - .5) * 120, o: 0, b: 14 });
-// letters hidden behind the ridge, waiting to rise
-const behind = l => ({ x: 0, y: innerHeight * (.42 + l.r * .12), z: 0, rx: -30, ry: 0, o: 1, b: 0 });
-const home = () => ({ x: 0, y: 0, z: 0, rx: 0, ry: 0, o: 1, b: 0 });
-tName.set(scatter); tHero.set(behind); tAtrium.set(home); tNight.set(home);
-const toPose = (T, pose, o = {}) => { const tl = gsap.timeline(); T.L.forEach((l, k) => { const p = pose(l); tl.to(l, { ...p, duration: o.d || 2.2, ease: o.ease || 'expo.out' }, (o.order ? o.order(l, k) : k) * (o.st ?? .06)); }); return tl; };
+/* ---------- letter motion inside the scene ---------- */
+const E = t => 1 - Math.pow(1 - t, 4);
+// a letter rising from behind the architecture: the depth test hides it until it clears the roofline
+const rise = (k, l) => ({ dy: (1 - E(k)) * (.3 + (l.i % 3) * .03), a: clamp(k * 2.5), b: (1 - k) * 4 });
+// a letter sinking back behind it
+const sink = (k, l) => ({ dy: E(k) * (.32 + (l.i % 3) * .03), a: 1 - clamp((k - .6) * 2.5), b: k * 4 });
+// a letter dropping in from the sky
+const drop = (k, l) => ({ dy: -(1 - E(k)) * (.26 + (l.i % 2) * .04), a: clamp(k * 2.2), b: (1 - k) * 6 });
+// per-letter progress with a stagger across the word
+const stag = (P, l, n, span = .45, from = 'start') => { const ord = from === 'edges' ? Math.abs(l.i - (n - 1) / 2) / ((n - 1) / 2 || 1) : from === 'centre' ? 1 - Math.abs(l.i - (n - 1) / 2) / ((n - 1) / 2 || 1) : l.i / Math.max(1, n - 1); return clamp((P - ord * (1 - span)) / span); };
+const heroT = { name: 0, nameOut: 0, head: 0 };
 
 /* ---------- nav clock: the day passes as you scroll ---------- */
 const clock = $('#clock'), clockT = $('#clockT'), nav = $('#nav');
@@ -75,38 +58,36 @@ const setClock = (m, label) => { if (Math.floor(m) !== Math.floor(clockMin)) clo
 const cur = $('#cursor'), curT = $('#cursorT'); const cp = { x: innerWidth / 2, y: innerHeight / 2 };
 document.addEventListener('pointerover', e => { const t = e.target.closest('[data-cursor]'); cur.classList.toggle('big', !!t); curT.textContent = t ? t.dataset.cursor : ''; });
 
-/* ---------- intro: the name flies out of the mist into the valley, past the dome, then away; the headline rises from behind the house ---------- */
+/* ---------- intro: mist parts, the name rises from behind the house, sinks back, and the headline takes its place ---------- */
 const intro = $('#intro');
 const heroP = { p: 0 };
 let introDone = false;
 lenis.stop();
-const ridge = eng.scene('ridge'); fg.scene('ridge');
+const ridge = eng.scene('ridge');
 const prog = { v: 0 }, pct = $('#introPct');
 gsap.to(prog, { v: 90, duration: 2.2, ease: 'power1.out', onUpdate: () => pct.textContent = String(Math.round(prog.v)).padStart(2, '0') });
-['atrium', 'pool'].forEach(n => eng.scene(n)); fg.scene('atrium');
-vHero.set({ mist: 1, zoom: 1.5, day: .02 });
-Promise.all([ridge.promise, fg.scene('ridge').promise, document.fonts.ready]).then(() => {
+['atrium', 'pool'].forEach(n => eng.scene(n));
+vHero.set({ mist: 1, zoom: 1.42, day: .02 });
+Promise.all([ridge.promise, document.fonts.ready]).then(() => {
+  vHero.buildText(); vDive.buildText(); vNight.buildText();
   gsap.to(prog, { v: 100, duration: .3, onUpdate: () => pct.textContent = String(Math.round(prog.v)).padStart(2, '0') });
-  if (RM) { intro.remove(); vHero.set({ mist: .3, zoom: 1.08 }); tHero.set(home); tName.set(l => ({ o: 0 })); gsap.set('#nav, #heroFoot, #heroHint', { opacity: 1 }); introDone = true; lenis.start(); return; }
-  const tl = gsap.timeline({ delay: .1 });
-  const centre = (l, k) => Math.abs(k - (tName.L.length - 1) / 2) + l.r * 2;
-  tl.to('#introVeil', { opacity: 0, duration: 1.4, ease: 'power2.inOut' }, 0)
+  if (RM) { intro.remove(); vHero.set({ mist: .3, zoom: 1.08 }); Object.assign(heroT, { name: 1, nameOut: 1, head: 1 }); gsap.set('#nav, #heroFoot, #heroHint', { opacity: 1 }); introDone = true; lenis.start(); return; }
+  gsap.timeline({ delay: .1 })
+    .to('#introVeil', { opacity: 0, duration: 1.4, ease: 'power2.inOut' }, 0)
     .to('#introPct', { opacity: 0, duration: .6 }, .8)
-    .to(vHero.s, { zoom: 1.28, duration: 5.4, ease: 'power1.inOut' }, 0)
-    .to(vHero.s, { mist: .55, duration: 3.2, ease: 'power2.inOut' }, .4)
-    // the name assembles out of the mist, each letter on its own path through depth
-    .add(toPose(tName, home, { d: 2.6, st: .09, order: centre }), .6)
-    // and leaves past the camera
-    .add(toPose(tName, l => ({ z: 900 + l.r * 500, y: (l.r - .5) * innerHeight * .5, x: (l.i - 6) * 40, rx: 30, o: 0, b: 10 }), { d: 1.3, st: .03, ease: 'power3.in', order: centre }), 4.4)
-    .to(vHero.s, { zoom: 1.08, duration: 2.8, ease: 'expo.inOut' }, 4.6)
-    .to(vHero.s, { mist: .32, duration: 2.6, ease: 'power2.inOut' }, 4.6)
-    // the headline rises out from behind the house, letter by letter
-    .add(toPose(tHero, home, { d: 2.4, st: .055, order: (l, k) => k + l.r * 1.5 }), 5.2)
-    .to('#nav', { opacity: 1, duration: 1.2 }, 6.2)
-    .add(() => riseIn($('#heroFoot')), 6.4)
-    .to('#heroFoot', { opacity: 1, duration: .1 }, 6.4)
-    .to('#heroHint', { opacity: 1, duration: 1 }, 7)
-    .add(() => { intro.remove(); introDone = true; lenis.start(); }, 7.4);
+    .to(vHero.s, { zoom: 1.22, duration: 5, ease: 'power1.inOut' }, 0)
+    .to(vHero.s, { mist: .5, duration: 3, ease: 'power2.inOut' }, .3)
+    .to(heroT, { name: 1, duration: 2.4, ease: 'none' }, .9)
+    .to(heroT, { nameOut: 1, duration: 1.4, ease: 'none' }, 4)
+    .to(vHero.s, { zoom: 1.08, duration: 2.8, ease: 'expo.inOut' }, 4.2)
+    .to(vHero.s, { mist: .32, duration: 2.4, ease: 'power2.inOut' }, 4.2)
+    .to(heroT, { head: 1, duration: 2.2, ease: 'none' }, 4.9)
+    .to('#nav', { opacity: 1, duration: 1.2 }, 5.8)
+    .add(() => riseIn($('#heroFoot')), 6)
+    .to('#heroFoot', { opacity: 1, duration: .1 }, 6)
+    .to('#heroHint', { opacity: 1, duration: 1 }, 6.6)
+    .to('#bookFloat', { opacity: 1, duration: .1 }, 6.6)
+    .add(() => { intro.remove(); introDone = true; lenis.start(); }, 7);
 });
 
 /* ---------- split text that rises, word by word ---------- */
@@ -149,8 +130,32 @@ $$('.rm').forEach(r => {
 const nt = { p: 0 };
 ScrollTrigger.create({ trigger: '.night', start: 'top bottom', end: 'bottom bottom', onUpdate: s => { nt.p = s.progress; } });
 let bookShown = false;
-$$('.book__row').forEach(row => row.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; $$('.chip', row).forEach(x => { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c); }); }));
-$('#bookGo').addEventListener('click', () => { $('#bookGo').disabled = true; $('#bookDone').hidden = false; gsap.from('#bookDone', { opacity: 0, y: 10, duration: .8, ease: 'expo.out' }); gsap.to(vNight.s, { lift: .05, duration: .3, yoyo: true, repeat: 1 }); });
+// booking: the next three weekend mornings, a time, a name and a phone; a calendar file at the end
+const days = []; { const d = new Date(); d.setHours(0, 0, 0, 0); while (days.length < 3) { d.setDate(d.getDate() + 1); if (d.getDay() === 6 || d.getDay() === 0) days.push(new Date(d)); } }
+const fmtD = d => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+$('#days').innerHTML = days.map((d, i) => `<button type="button" class="chip${i ? '' : ' on'}" aria-pressed="${!i}" data-i="${i}">${fmtD(d)}</button>`).join('');
+$$('.book .chips').forEach(row => row.addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; $$('.chip', row).forEach(x => { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c); }); }));
+let booked = null;
+$('#book').addEventListener('submit', e => {
+  e.preventDefault(); const f = e.target, name = f.name.value.trim(), phone = f.phone.value.replace(/[^0-9]/g, '');
+  if (name.length < 2 || phone.length < 10) { $('#bookErr').hidden = false; (name.length < 2 ? f.name : f.phone).focus(); return; }
+  $('#bookErr').hidden = true;
+  const day = days[+$('#days .chip.on').dataset.i], time = $('.book .chips:not(#days) .chip.on').dataset.v;
+  booked = { name, day, sunrise: time.includes('sunrise') };
+  $$('.book>*:not(.book__done)').forEach(x => x.hidden = true);
+  $('#doneT').textContent = `See you on the ridge, ${name.split(' ')[0]}.`;
+  $('#doneS').textContent = `${day.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}, ${time}.`;
+  $('#bookDone').hidden = false; gsap.from('#bookDone > *', { opacity: 0, y: 14, stagger: .08, duration: .9, ease: 'expo.out' });
+});
+$('#ics').addEventListener('click', () => {
+  if (!booked) return; const d = new Date(booked.day); d.setHours(booked.sunrise ? 6 : 17, booked.sunrise ? 15 : 30); const end = new Date(d.getTime() + 90 * 60000);
+  const z = t => t.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Shanta Ananta//Visit//EN', 'BEGIN:VEVENT', `UID:${Date.now()}@shanta-ananta`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(d)}`, `DTEND:${z(end)}`, 'SUMMARY:Private visit · Shanta Ananta', 'DESCRIPTION:A concept estate by No Template Studio.', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'shanta-ananta-visit.ics'; a.click();
+});
+// take the tour: a long, slow scroll through the dive
+$('#tour').addEventListener('click', () => { const hs = $('.hero'); lenis.scrollTo(hs.offsetTop + hs.offsetHeight - innerHeight, { duration: 9, easing: t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2 }); });
+const flt = $('#bookFloat');
 
 /* ---------- frame loop ---------- */
 const cs = { day: 0 };
@@ -167,11 +172,14 @@ function frame() {
   vHero.set({ par: [pm[0], pm[1] - h * .6] }); if (introDone) vHero.set({ day: h * .06 });
   const tt = now / 1000;
   if (introDone) vHero.set({ zoom: 1.08 + h * .16, mist: lerp(.32, .1, sm(0, .8, h)), focus: [.5, .56 + h * .04] });
-  // the headline breaks apart into the mist as you scroll: each letter lifts, turns and drifts into depth at its own pace
-  tName.draw(cs.mx, cs.my, tt);
-  tHero.draw(cs.mx, cs.my, tt, l => { const k = sm(.25 + l.r * .2, .85 + l.r * .15, h); return { y: -k * innerHeight * (.25 + l.r * .3), z: k * (500 + l.r * 900), rx: k * (40 + l.r * 40), ry: k * (l.r - .5) * 90, o: 1 - k, b: k * 8 }; });
+  // the name rises and sinks, the headline rises; scrolling sinks the headline back behind the house before the dive
+  const hx = sm(.38, .95, h);
+  vHero.paint((l, n) => {
+    if (l.g === 0) { if (heroT.nameOut >= 1) return { a: 0 }; return heroT.nameOut > 0 ? sink(stag(heroT.nameOut, l, n, .5, 'edges'), l) : rise(stag(heroT.name, l, n, .5, 'centre'), l); }
+    if (hx > 0) return sink(stag(hx, l, n, .5, 'edges'), l);
+    return rise(stag(heroT.head, l, n, .45), l);
+  });
   const diving = dv.p > 0; vHero.set({ alpha: diving ? 0 : 1 }); vDive.set({ alpha: diving ? 1 : 0 });
-  $('#h1').style.visibility = diving && dv.p > .2 ? 'hidden' : '';
   if (introDone) $('#heroFoot').style.opacity = 1 - sm(.35, .7, h);
   $('#heroHint').style.opacity = introDone ? 1 - sm(.05, .2, h) : $('#heroHint').style.opacity;
 
@@ -184,7 +192,7 @@ function frame() {
     sweep: lerp(-.3, 1.6, sm(.66, 1, q)), mist: (1 - sm(0, .4, q)) * .1
   });
   // the atrium headline falls in from the sky behind the boulder
-  tAtrium.draw(cs.mx, cs.my, tt, l => { const k = sm(.64 + l.i * .008 + l.r * .03, .84 + l.i * .008 + l.r * .03, q); return { y: (1 - k) * -innerHeight * .55, rx: (1 - k) * 80, z: (1 - k) * -400, o: k, b: (1 - k) * 10 }; });
+  { const P = sm(.62, .9, q); vDive.paint((l, n) => drop(stag(P, l, n, .5, l.line ? 'start' : 'start'), l)); }
   $('#diveCap').style.opacity = sm(.82, .92, q);
   if (!dv.cap && q > .82) { dv.cap = 1; riseIn($('#diveCap')); }
 
@@ -205,7 +213,7 @@ function frame() {
   // night
   const n = nt.p;
   vNight.set({ par: [pm[0], pm[1] + (1 - n) * .6], zoom: lerp(1.2, 1.06, sm(0, .7, n)) });
-  tNight.draw(cs.mx, cs.my, tt, l => { const k = sm(.08 + l.i * .01 + l.r * .04, .36 + l.i * .01 + l.r * .04, n); return { y: (1 - k) * innerHeight * (.42 + l.r * .12), rx: (1 - k) * -30 }; });
+  { const P = sm(.08, .42, n); vNight.paint((l, nn) => rise(stag(P, l, nn, .45, 'centre'), l)); }
   if (!bookShown && n > .4) { bookShown = true; gsap.to('#book', { opacity: 1, translate: '0 0', duration: 1.2, ease: 'expo.out' }); riseIn($('#book'), .2); }
 
   // clock + nav tone
@@ -217,11 +225,11 @@ function frame() {
   else if (top('.night') > innerHeight * .5) { m = 1300; lab = 'Evening'; }
   else { m = 1320 + nt.p * 20; lab = 'Night on the ridge'; }
   setClock(m, lab);
+  flt.classList.toggle('on', introDone && heroP.p > .3 && top('.night') > innerHeight * .4);
   const light = (top('.estate') < 40 && top('.hours') > 40) || (top('.hours') <= 40 && top('.plan') > 40 && hp.p < .82);
   nav.style.color = light ? 'var(--ink)' : 'var(--ivory)';
 
-  mirror();
-  eng.render(dt); fg.render(dt);
+  eng.render(dt);
 }
 gsap.ticker.add(t => { lenis.raf(t * 1000); frame(); });
 addEventListener('load', () => ScrollTrigger.refresh());

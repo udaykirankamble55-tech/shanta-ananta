@@ -16,7 +16,6 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <canvas id="gl" aria-hidden="true"></canvas>
-  <canvas id="fg" aria-hidden="true"></canvas>
   <div class="cursor" id="cursor" aria-hidden="true"><span id="cursorT"></span></div>
 
   <!-- intro: a veil of mist while the ridge loads -->
@@ -28,7 +27,7 @@
   <header class="nav" id="nav">
     <a class="nav__mark" href="#top" aria-label="Shanta Ananta, back to the top">Shanta Ananta</a>
     <p class="nav__clock" aria-live="off"><b id="clock">06:00</b><span id="clockT">Dawn on the ridge</span></p>
-    <a class="btn btn--glass" href="#visit" data-cursor="Book"><span class="lbl"><span>Private visit</span><span aria-hidden="true">Private visit</span></span></a>
+    <a class="btn btn--glass" href="#visit" data-cursor="Book"><span class="lbl"><span>Book a visit</span><span aria-hidden="true">Book a visit</span></span></a>
   </header>
 
   <main id="main">
@@ -36,14 +35,16 @@
     <section class="hero" id="top" aria-labelledby="h1">
       <div class="stick">
         <div class="frame" id="vHero" data-cursor="Look around"></div>
-        <p class="title title--name" id="tName" aria-hidden="true">Shanta Ananta</p>
-        <h1 class="title" id="h1" aria-label="Above the mist.">Above the mist.</h1>
-        <h2 class="title title--atrium" id="tAtrium" aria-label="Built around the rock.">Built around the rock.</h2>
+        <h1 class="vh" id="h1">Above the mist. Shanta Ananta, a private estate on a granite ridge outside Hyderabad.</h1>
+        <h2 class="vh">Built around the rock.</h2>
       </div>
       <div class="ui">
         <div class="hero__foot" id="heroFoot">
           <p class="hero__p">A private estate on a granite ridge outside Hyderabad. One house, built around the rocks it found.</p>
-          <a class="btn btn--ivory" href="#visit" data-cursor="Book"><span class="lbl"><span>Book a private visit</span><span aria-hidden="true">Book a private visit</span></span><i class="arr" aria-hidden="true"></i></a>
+          <div class="hero__cta">
+            <a class="btn btn--ivory" href="#visit" data-cursor="Book"><span class="lbl"><span>Book a private visit</span><span aria-hidden="true">Book a private visit</span></span><i class="arr" aria-hidden="true"></i></a>
+            <button class="btn btn--line" id="tour" type="button" data-cursor="Tour"><span class="lbl"><span>Take the tour</span><span aria-hidden="true">Take the tour</span></span></button>
+          </div>
         </div>
         <p class="hero__hint" id="heroHint"><i></i>Scroll to arrive</p>
         <p class="dive__cap" id="diveCap"><span>The atrium</span>A glass ring around the ridge's own boulder, open to the sky.</p>
@@ -92,6 +93,7 @@
         <div class="plan__copy">
           <h2 id="planH" class="plan__h">Every room<br>faces the valley.</h2>
           <p>One level, laid along the ridge. Point at a room to look inside.</p>
+          <a class="btn btn--ivory plan__cta" href="#visit" data-cursor="Book"><span class="lbl"><span>Walk it in person</span><span aria-hidden="true">Walk it in person</span></span><i class="arr" aria-hidden="true"></i></a>
         </div>
         <div class="plan__draw">
           <svg viewBox="0 0 800 460" class="plan__svg" id="planSvg" role="img" aria-label="Floor plan of Shanta Ananta: court, atrium, living, dining, suite, terrace and pool">
@@ -124,20 +126,32 @@
     <section class="night" id="visit" aria-labelledby="visitH">
       <div class="stick">
         <div class="frame" id="vNight"></div>
-        <h2 class="title" id="visitH" aria-label="Come at sunrise.">Come at sunrise.</h2>
+        <h2 class="vh" id="visitH">Come at sunrise.</h2>
       </div>
       <div class="ui">
-        <div class="book" id="book">
+        <form class="book" id="book" novalidate>
           <p class="book__t">Book a private visit</p>
-          <p class="book__s">Visits are by appointment only, so you have the ridge to yourself.</p>
-          <div class="book__row" role="group" aria-label="Pick a day"><button class="chip on" aria-pressed="true">Saturday</button><button class="chip" aria-pressed="false">Sunday</button><button class="chip" aria-pressed="false">A weekday</button></div>
-          <div class="book__row" role="group" aria-label="Pick a time"><button class="chip on" aria-pressed="true">At sunrise</button><button class="chip" aria-pressed="false">At golden hour</button></div>
-          <button class="btn btn--ivory book__go" id="bookGo" data-cursor="Request"><span class="lbl"><span>Request my visit</span><span aria-hidden="true">Request my visit</span></span><i class="arr" aria-hidden="true"></i></button>
-          <p class="book__done" id="bookDone" hidden>Request noted. Shanta Ananta is a concept estate by No Template Studio, so no one will call. A studio like ours can build this for your project.</p>
-        </div>
+          <p class="book__s">One family at a time, with the architect on site.</p>
+          <fieldset class="book__row"><legend>Day</legend><div class="chips" id="days"></div></fieldset>
+          <fieldset class="book__row"><legend>Time</legend><div class="chips"><button type="button" class="chip on" aria-pressed="true" data-v="at sunrise, 6:15 am">Sunrise, 6:15</button><button type="button" class="chip" aria-pressed="false" data-v="at golden hour, 5:30 pm">Golden hour, 5:30</button></div></fieldset>
+          <div class="book__fields">
+            <label><span>Your name</span><input name="name" autocomplete="name" required placeholder="Full name"></label>
+            <label><span>Phone</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="+91 98xxx xxxxx" pattern="[+0-9 ]{10,15}"></label>
+          </div>
+          <p class="book__err" id="bookErr" hidden>Add your name and a 10 digit phone number.</p>
+          <button class="btn btn--ivory book__go" id="bookGo" type="submit" data-cursor="Request"><span class="lbl"><span>Request my visit</span><span aria-hidden="true">Request my visit</span></span><i class="arr" aria-hidden="true"></i></button>
+          <div class="book__done" id="bookDone" hidden>
+            <p class="book__t" id="doneT">You are on the list.</p>
+            <p class="book__s" id="doneS"></p>
+            <button type="button" class="btn btn--ivory" id="ics"><span class="lbl"><span>Add to calendar</span><span aria-hidden="true">Add to calendar</span></span></button>
+            <p class="book__note">Shanta Ananta is a concept estate by No Template Studio, so no one will call. The flow is real, and we can build it for your project.</p>
+          </div>
+        </form>
       </div>
     </section>
   </main>
+
+  <a class="float" id="bookFloat" href="#visit" data-cursor="Book"><span class="lbl"><span>Book a private visit</span><span aria-hidden="true">Book a private visit</span></span><i class="arr" aria-hidden="true"></i></a>
 
   <footer class="foot">
     <p class="foot__mark">Shanta Ananta</p>
