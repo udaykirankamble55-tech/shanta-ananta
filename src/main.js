@@ -27,8 +27,9 @@ const FONT = "'Archivo Variable', system-ui, sans-serif";
 const H1 = (lines, y, o = {}) => ({ lines, y, size: .098, mSize: .15, mY: y - .1, family: FONT, stretch: 'expanded', weight: 660, lh: .9, track: -.018, ...o });
 const NAME = H1(['Shanta Ananta'], .27, { size: .09, mSize: .12, mLines: ['Shanta', 'Ananta'] });
 const HEAD = H1(['Above the mist.'], .27, { mLines: ['Above', 'the mist.'] });
-const vHero = eng.add($('#vHero'), { scene: 'ridge', focus: [.5, .56], day: 0, k: .05, textT: .24, text: [NAME, HEAD] });
-const vDive = eng.add($('#vHero'), { scene: 'ridge', scene2: 'atrium', focus: [.5, .67], focus2: [.5, .62], day: .04, k: .05, textT: .14, text: H1(['Built around', 'the rock.'], .17, { size: .1, mSize: .14, mY: .12 }) });
+const vHero = eng.add($('#vHero'), { scene: 'ridge', focus: [.5, .56], day: 0, k: .05, textT: .24, text: HEAD });
+const RING = 'BUILT AROUND THE ROCK  ·  ';
+const vDive = eng.add($('#vHero'), { scene: 'ridge', scene2: 'atrium', focus: [.5, .67], focus2: [.5, .62], day: .04, k: .05, textT: .16, text: H1([RING.trim()], .5, { size: .05, mSize: .08, mLines: [RING.trim()], mY: .5, weight: 700, track: .012 }) });
 const vPool = eng.add($('#vPool'), { scene: 'pool', focus: [.5, .5], day: .16, k: .045 });
 const hourViews = $$('.hour').map(h => eng.add($('.frame', h), { scene: h.dataset.scene, arch: true, day: +h.dataset.day, k: .06, focus: [.5, .5] }));
 const vNight = eng.add($('#vNight'), { scene: 'ridge', focus: [.5, .55], day: 1, k: .05, textT: .24, text: H1(['Come at sunrise.'], .27, { mLines: ['Come at', 'sunrise.'] }) });
@@ -36,16 +37,30 @@ const vNight = eng.add($('#vNight'), { scene: 'ridge', focus: [.5, .55], day: 1,
 vDive.set({ alpha: 0 });
 vNight.set({ stars: 1, zoom: 1.1, mist: .18 });
 
-/* ---------- letter motion inside the scene ---------- */
+/* ---------- letter motion inside the scene (uv offsets, y up) ---------- */
 const E = t => 1 - Math.pow(1 - t, 4);
 // a letter rising from behind the architecture: the depth test hides it until it clears the roofline
-const rise = (k, l) => ({ dy: (1 - E(k)) * (.3 + (l.i % 3) * .03), a: clamp(k * 2.5), b: (1 - k) * 4 });
+const rise = (k, l) => ({ dy: -(1 - E(k)) * (.3 + (l.i % 3) * .03), a: clamp(k * 3), back: 1 });
 // a letter sinking back behind it
-const sink = (k, l) => ({ dy: E(k) * (.32 + (l.i % 3) * .03), a: 1 - clamp((k - .6) * 2.5), b: k * 4 });
-// a letter dropping in from the sky
-const drop = (k, l) => ({ dy: -(1 - E(k)) * (.26 + (l.i % 2) * .04), a: clamp(k * 2.2), b: (1 - k) * 6 });
+const sink = (k, l) => ({ dy: -E(k) * (.32 + (l.i % 3) * .03), a: 1 - clamp((k - .7) * 3.3), back: 1 });
 // per-letter progress with a stagger across the word
 const stag = (P, l, n, span = .45, from = 'start') => { const ord = from === 'edges' ? Math.abs(l.i - (n - 1) / 2) / ((n - 1) / 2 || 1) : from === 'centre' ? 1 - Math.abs(l.i - (n - 1) / 2) / ((n - 1) / 2 || 1) : l.i / Math.max(1, n - 1); return clamp((P - ord * (1 - span)) / span); };
+// the ring: letters laid out by their own widths around the boulder; the near half passes in front, the far half behind
+let ringCum = null;
+vDive.onText = v => { const G = v.glyphs, x0 = G[0].home[0], last = G[G.length - 1].home, sp = G[0].home[3] * .55; ringCum = G.map(g => g.home[0] + g.home[2] / 2 - x0); ringCum.total = last[0] + last[2] - x0 + sp; };
+function ringPose(gph, P, t) {
+  const mob = innerWidth < 760, k = gph.i, tot = ringCum ? ringCum.total : 1, COPIES = 3;
+  const asp = innerWidth / innerHeight, R = Math.min(mob ? .46 : .36, tot * COPIES / (Math.PI * 2) * 1.02) * (.72 + .28 * E(P)), Ry = (mob ? .07 : .11);
+  const cx = .5, cy = mob ? .5 : .47, hb = gph.home, hx = hb[0] + hb[2] / 2, hy = hb[1] + hb[3] / 2;
+  const out = [];
+  for (let j = 0; j < COPIES; j++) {
+    const th = (ringCum ? ringCum[k] / tot : k / 24) * Math.PI * 2 / COPIES + j * Math.PI * 2 / COPIES + t;
+    const cz = Math.cos(th), sz = Math.sin(th), sc = .8 + .3 * (cz + 1) / 2;
+    out.push({ dx: cx + sz * R - hx, dy: cy + cz * Ry - hy, sc, sx: Math.max(.1, Math.abs(cz)), a: E(P) * (cz > 0 ? 1 : .9) * (Math.abs(cz) < .08 ? Math.abs(cz) / .08 : 1), back: cz > 0 ? 0 : 1, z: cz, sh: cz > 0 ? 1 : .4 });
+  }
+  return out;
+}
+
 const heroT = { name: 0, nameOut: 0, head: 0 };
 
 /* ---------- nav clock: the day passes as you scroll ---------- */
@@ -58,36 +73,48 @@ const setClock = (m, label) => { if (Math.floor(m) !== Math.floor(clockMin)) clo
 const cur = $('#cursor'), curT = $('#cursorT'); const cp = { x: innerWidth / 2, y: innerHeight / 2 };
 document.addEventListener('pointerover', e => { const t = e.target.closest('[data-cursor]'); cur.classList.toggle('big', !!t); curT.textContent = t ? t.dataset.cursor : ''; });
 
-/* ---------- intro: mist parts, the name rises from behind the house, sinks back, and the headline takes its place ---------- */
-const intro = $('#intro');
+/* ---------- intro: a veil with SHANTA ANANTA cut out of it; the living ridge moves inside the letters, then we fly through them ---------- */
+const intro = $('#intro'), msvg = $('#maskSvg'), mtext = $('#mText');
 const heroP = { p: 0 };
 let introDone = false;
 lenis.stop();
+function layoutMask() {
+  const W = innerWidth, H = innerHeight; msvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const ts = $$('text', mtext); ts.forEach(t => { t.style.fontSize = '100px'; t.setAttribute('x', W / 2); });
+  let wr = 0; ts.forEach(t => { try { wr = Math.max(wr, t.getComputedTextLength() / 100); } catch (e) { wr = Math.max(wr, 5.2); } });
+  const size = Math.min(W * .88 / (wr || 5.2), H * .34), lead = size * .92;
+  ts.forEach((t, i) => { t.style.fontSize = size + 'px'; t.setAttribute('y', H / 2 + (i ? lead * .5 : -lead * .5) + size * .36); });
+}
+$$('text', mtext).forEach(t => { t.innerHTML = [...t.textContent].map(ch => `<tspan>${ch}</tspan>`).join(''); });
+layoutMask(); addEventListener('resize', () => { if (!introDone) layoutMask(); });
 const ridge = eng.scene('ridge');
 const prog = { v: 0 }, pct = $('#introPct');
-gsap.to(prog, { v: 90, duration: 2.2, ease: 'power1.out', onUpdate: () => pct.textContent = String(Math.round(prog.v)).padStart(2, '0') });
+gsap.to(prog, { v: 90, duration: 2, ease: 'power1.out', onUpdate: () => pct.textContent = String(Math.round(prog.v)).padStart(2, '0') });
 ['atrium', 'pool'].forEach(n => eng.scene(n));
-vHero.set({ mist: 1, zoom: 1.42, day: .02 });
+vHero.set({ mist: .3, zoom: 1.55, day: .02, k: .09 });
 Promise.all([ridge.promise, document.fonts.ready]).then(() => {
-  vHero.buildText(); vDive.buildText(); vNight.buildText();
+  layoutMask(); vHero.buildText(); vDive.buildText(); vNight.buildText();
   gsap.to(prog, { v: 100, duration: .3, onUpdate: () => pct.textContent = String(Math.round(prog.v)).padStart(2, '0') });
-  if (RM) { intro.remove(); vHero.set({ mist: .3, zoom: 1.08 }); Object.assign(heroT, { name: 1, nameOut: 1, head: 1 }); gsap.set('#nav, #heroFoot, #heroHint', { opacity: 1 }); introDone = true; lenis.start(); return; }
-  gsap.timeline({ delay: .1 })
-    .to('#introVeil', { opacity: 0, duration: 1.4, ease: 'power2.inOut' }, 0)
-    .to('#introPct', { opacity: 0, duration: .6 }, .8)
-    .to(vHero.s, { zoom: 1.22, duration: 5, ease: 'power1.inOut' }, 0)
-    .to(vHero.s, { mist: .5, duration: 3, ease: 'power2.inOut' }, .3)
-    .to(heroT, { name: 1, duration: 2.4, ease: 'none' }, .9)
-    .to(heroT, { nameOut: 1, duration: 1.4, ease: 'none' }, 4)
-    .to(vHero.s, { zoom: 1.08, duration: 2.8, ease: 'expo.inOut' }, 4.2)
-    .to(vHero.s, { mist: .32, duration: 2.4, ease: 'power2.inOut' }, 4.2)
-    .to(heroT, { head: 1, duration: 2.2, ease: 'none' }, 4.9)
-    .to('#nav', { opacity: 1, duration: 1.2 }, 5.8)
-    .add(() => riseIn($('#heroFoot')), 6)
-    .to('#heroFoot', { opacity: 1, duration: .1 }, 6)
-    .to('#heroHint', { opacity: 1, duration: 1 }, 6.6)
-    .to('#bookFloat', { opacity: 1, duration: .1 }, 6.6)
-    .add(() => { intro.remove(); introDone = true; lenis.start(); }, 7);
+  if (RM) { intro.remove(); vHero.set({ mist: .3, zoom: 1.08, k: .05 }); heroT.head = 1; gsap.set('#nav, #heroFoot, #heroHint', { opacity: 1 }); introDone = true; lenis.start(); return; }
+  const spans = $$('tspan', mtext);
+  // fly through the crossbar of the H
+  const h = $$('text', mtext)[0]; let ox = innerWidth / 2, oy = innerHeight / 2;
+  try { const bb = h.getExtentOfChar(1); ox = bb.x + bb.width / 2; oy = bb.y + bb.height * .56; } catch (e) {}
+  gsap.timeline({ delay: .2 })
+    .fromTo(spans, { fillOpacity: 0 }, { fillOpacity: 1, duration: 1.2, stagger: { each: .07, from: 'random' }, ease: 'power2.out' }, 0)
+    .to('#introSub', { opacity: 1, duration: 1 }, .9)
+    .to(vHero.s, { zoom: 1.32, duration: 4.4, ease: 'power1.inOut' }, 0)
+    .to('#introSub, #introPct', { opacity: 0, duration: .5 }, 3)
+    .to(mtext, { scale: 60, svgOrigin: `${ox} ${oy}`, duration: 1.9, ease: 'expo.in' }, 3.1)
+    .to(vHero.s, { zoom: 1.08, k: .05, duration: 2.6, ease: 'expo.inOut' }, 3.6)
+    .to('#maskVeil', { opacity: 0, duration: .5 }, 4.7)
+    .to(heroT, { head: 1, duration: 2.2, ease: 'none' }, 4.6)
+    .to('#nav', { opacity: 1, duration: 1.2 }, 5.2)
+    .add(() => riseIn($('#heroFoot')), 5.4)
+    .to('#heroFoot', { opacity: 1, duration: .1 }, 5.4)
+    .to('#heroHint', { opacity: 1, duration: 1 }, 6)
+    .to('#bookFloat', { opacity: 1, duration: .1 }, 6)
+    .add(() => { intro.remove(); introDone = true; lenis.start(); }, 5.4);
 });
 
 /* ---------- split text that rises, word by word ---------- */
@@ -174,8 +201,7 @@ function frame() {
   if (introDone) vHero.set({ zoom: 1.08 + h * .16, mist: lerp(.32, .1, sm(0, .8, h)), focus: [.5, .56 + h * .04] });
   // the name rises and sinks, the headline rises; scrolling sinks the headline back behind the house before the dive
   const hx = sm(.38, .95, h);
-  vHero.paint((l, n) => {
-    if (l.g === 0) { if (heroT.nameOut >= 1) return { a: 0 }; return heroT.nameOut > 0 ? sink(stag(heroT.nameOut, l, n, .5, 'edges'), l) : rise(stag(heroT.name, l, n, .5, 'centre'), l); }
+  vHero.pose((l, n) => {
     if (hx > 0) return sink(stag(hx, l, n, .5, 'edges'), l);
     return rise(stag(heroT.head, l, n, .45), l);
   });
@@ -192,7 +218,7 @@ function frame() {
     sweep: lerp(-.3, 1.6, sm(.66, 1, q)), mist: (1 - sm(0, .4, q)) * .1
   });
   // the atrium headline falls in from the sky behind the boulder
-  { const P = sm(.62, .9, q); vDive.paint((l, n) => drop(stag(P, l, n, .5, l.line ? 'start' : 'start'), l)); }
+  { const P = sm(.6, .88, q), rt = tt * .16 + q * 4; vDive.pose(l => ringPose(l, P, rt)); }
   $('#diveCap').style.opacity = sm(.82, .92, q);
   if (!dv.cap && q > .82) { dv.cap = 1; riseIn($('#diveCap')); }
 
@@ -213,7 +239,7 @@ function frame() {
   // night
   const n = nt.p;
   vNight.set({ par: [pm[0], pm[1] + (1 - n) * .6], zoom: lerp(1.2, 1.06, sm(0, .7, n)) });
-  { const P = sm(.08, .42, n); vNight.paint((l, nn) => rise(stag(P, l, nn, .45, 'centre'), l)); }
+  { const P = sm(.08, .42, n); vNight.pose((l, nn) => rise(stag(P, l, nn, .45, 'centre'), l)); }
   if (!bookShown && n > .4) { bookShown = true; gsap.to('#book', { opacity: 1, translate: '0 0', duration: 1.2, ease: 'expo.out' }); riseIn($('#book'), .2); }
 
   // clock + nav tone

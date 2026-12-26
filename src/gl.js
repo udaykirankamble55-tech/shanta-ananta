@@ -137,6 +137,26 @@ void main(){
   gl_FragColor = vec4(col*alpha, alpha);
 }`;
 
+// letters: one quad per glyph, sampled from an atlas drawn once; hidden where the scene is nearer than uT (for letters behind it)
+const LVERT = `attribute vec2 p; uniform vec4 uBox; uniform vec4 uGlyph; uniform float uSx; varying vec2 vG; varying vec2 vS;
+void main(){ vec2 q = p*.5+.5; vec2 c = uBox.xy + uBox.zw*.5; vec2 s = uBox.xy + (q - .5)*vec2(uBox.z*uSx, uBox.w) + uBox.zw*.5 - (uBox.xy + uBox.zw*.5) + c;
+  vS = s; vG = vec2(uGlyph.x + q.x*uGlyph.z, uGlyph.y + (1.-q.y)*uGlyph.w); gl_Position = vec4(s*2.-1., 0., 1.); }`;
+const LFRAG = `precision highp float; varying vec2 vG; varying vec2 vS;
+uniform sampler2D uA, uD; uniform vec2 uRes, uSize, uFocus, uPar; uniform float uZoom, uK, uT, uBack, uAl, uShadow, uDay, uTop;
+vec2 cover(vec2 uv){ float rs=uRes.x/uRes.y, rt=uSize.x/uSize.y; vec2 s = rs>rt ? vec2(1., rt/rs) : vec2(rs/rt, 1.); s/=uZoom; return (1.-s)*uFocus + uv*s; }
+void main(){
+  float a;
+  if(uShadow > .5){ vec2 px = vec2(.0012,.0016); a = 0.; for(int i=-2;i<=2;i++) for(int j=-2;j<=2;j++) a += texture2D(uA, vG + vec2(float(i),float(j))*px*2.).a; a /= 25.; }
+  else a = texture2D(uA, vG).a;
+  if(uBack > .5){ vec2 iuv = cover(vS); float d0 = texture2D(uD, iuv).r; float d = texture2D(uD, clamp(iuv + uPar*(d0-.5)*uK, .001, .999)).r; a *= smoothstep(uT + .03, uT - .03, d); }
+  a *= uAl;
+  if(uShadow > .5){ gl_FragColor = vec4(0.,0.,0.,a*.32); return; }
+  float gy = clamp((vS.y - uTop), 0., 1.);
+  vec3 face = mix(vec3(1.,.985,.96), vec3(.86,.9,1.), smoothstep(.7, 1., uDay)*.55);
+  face *= mix(.93, 1.02, smoothstep(0., .9, fract(vG.y*0.)));
+  gl_FragColor = vec4(face*a, a);
+}`;
+
 export class Diorama {
   constructor(canvas, opt = {}) {
     this.canvas = canvas; this.fg = !!opt.fg;
@@ -150,10 +170,14 @@ export class Diorama {
     const n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(pr, i); this.u[a.name] = gl.getUniformLocation(pr, a.name); }
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const loc = gl.getAttribLocation(pr, 'p'); this.loc = loc; gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.SCISSOR_TEST);
     [['uC', 0], ['uD', 1], ['uC2', 2], ['uD2', 3], ['uT', 4]].forEach(([k, i]) => gl.uniform1i(this.u[k], i));
     this.blank = this.makeTex(null);
+    const lp = gl.createProgram(); gl.attachShader(lp, sh(gl.VERTEX_SHADER, LVERT)); gl.attachShader(lp, sh(gl.FRAGMENT_SHADER, LFRAG)); gl.linkProgram(lp);
+    this.lp = lp; this.lu = {}; const ln = gl.getProgramParameter(lp, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < ln; i++) { const a = gl.getActiveUniform(lp, i); this.lu[a.name] = gl.getUniformLocation(lp, a.name); }
+    this.lpLoc = gl.getAttribLocation(lp, 'p'); gl.useProgram(lp); gl.uniform1i(this.lu.uA, 5); gl.uniform1i(this.lu.uD, 6); gl.useProgram(pr);
     this.resize(); addEventListener('resize', () => this.resize());
   }
   resize() { this.dpr = Math.min(devicePixelRatio || 1, 1.5); this.canvas.width = innerWidth * this.dpr; this.canvas.height = innerHeight * this.dpr; this.views.forEach(v => v.text && v.buildText()); }
@@ -195,50 +219,76 @@ class View {
     if (this.text) { this.buildText(); document.fonts && document.fonts.ready.then(() => this.buildText()); }
   }
   set(p) { Object.assign(this.s, p); if (p.scene2 && (!this.b || this.s.scene2 !== this.bName)) { this.b = this.e.scene(p.scene2); this.bName = p.scene2; } }
-  // lay out one or more groups of headline lines; letters keep their own slots so they can be animated one by one
+  // draw every headline group into one atlas, once; each glyph keeps its home box in view space
   buildText() {
-    const r = this.el.getBoundingClientRect(), dpr = Math.min(this.e.dpr, 1.25), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
-    if (!this.tc || this.tc.width !== W || this.tc.height !== H) { this.tc = document.createElement('canvas'); this.tc.width = W; this.tc.height = H; this.tg = this.tc.getContext('2d'); }
-    const g = this.tg, mob = innerWidth < 760, groups = Array.isArray(this.text) ? this.text : [this.text];
-    this.letters = [];
+    const r = this.el.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const mob = innerWidth < 760, groups = Array.isArray(this.text) ? this.text : [this.text];
+    this.glyphs = []; let rowY = 0;
     groups.forEach((t, gi) => {
       const size = Math.round((mob ? t.mSize || t.size : t.size) * Math.min(r.width, 1800) * dpr);
       if ('fontStretch' in g) g.fontStretch = t.stretch || 'normal';
-      g.font = `${t.weight || 700} ${size}px ${t.family}`;
-      if ('letterSpacing' in g) g.letterSpacing = '0px';
+      g.font = `${t.weight || 700} ${size}px ${t.family}`; if ('letterSpacing' in g) g.letterSpacing = '0px';
+      g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
       const lines = (mob && t.mLines) || t.lines, lh = size * (t.lh || .95), y0 = (mob ? t.mY ?? t.y : t.y) * H;
-      let n = 0;
+      const asc = size * .98, desc = size * .26; let n = 0;
       lines.forEach((ln, li) => {
         const tw = [...ln].reduce((s, ch) => s + g.measureText(ch).width + (t.track || 0) * size, 0) - (t.track || 0) * size;
-        let x = W / 2 - tw / 2;
-        for (const ch of ln) { const w = g.measureText(ch).width; if (ch !== ' ') this.letters.push({ ch, x, y: y0 + li * lh, w, size, font: g.font, stretch: t.stretch || 'normal', g: gi, i: n++, line: li }); x += w + (t.track || 0) * size; }
+        let x = W / 2 - tw / 2; const by = y0 + li * lh;
+        for (const ch of ln) {
+          const w = g.measureText(ch).width;
+          if (ch !== ' ') {
+            // atlas cell: drawn in a strip below the visible area would waste space, so glyphs are drawn at their home spot
+            g.fillText(ch, x, by);
+            const pad = size * .06;
+            this.glyphs.push({ ch, g: gi, i: n++, line: li, home: [(x - pad) / W, (H - by - desc) / H, (w + pad * 2) / W, (asc + desc) / H], uv: [(x - pad) / W, (by - asc) / H, (w + pad * 2) / W, (asc + desc) / H] });
+          }
+          x += w + (t.track || 0) * size;
+        }
       });
       groups[gi].n = n;
     });
-    this.groups = groups; this.sig = '';
-    this.paint(this.painter || (() => ({ a: 1 })));
-    this.tn = 1;
+    this.groups = groups;
+    const gl = this.e.gl; if (this.tt) gl.deleteTexture(this.tt);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    this.tt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tt);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (this.onText) this.onText(this);
   }
-  // draw every letter with its own offset, opacity and blur, then upload; skipped when nothing changed
-  paint(fn) {
-    this.painter = fn; if (!this.tg) return;
-    const H = this.tc.height, W = this.tc.width, poses = this.letters.map(l => fn(l, this.groups[l.g].n));
-    const sig = poses.map(p => `${(p.a ?? 1).toFixed(3)}|${(p.dy || 0).toFixed(4)}|${(p.dx || 0).toFixed(4)}|${(p.b || 0).toFixed(1)}`).join(',');
-    if (sig === this.sig) return; this.sig = sig;
-    const g = this.tg; g.clearRect(0, 0, W, H); g.fillStyle = '#000'; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    this.letters.forEach((l, k) => {
-      const p = poses[k], a = p.a ?? 1; if (a <= .002) return;
-      if ('fontStretch' in g) g.fontStretch = l.stretch; g.font = l.font;
-      g.globalAlpha = Math.min(1, a); g.filter = p.b > .3 ? `blur(${(p.b * this.e.dpr).toFixed(1)}px)` : 'none';
-      g.fillText(l.ch, l.x + (p.dx || 0) * W, l.y + (p.dy || 0) * H);
-    });
-    g.globalAlpha = 1; g.filter = 'none';
-    const gl = this.e.gl;
-    if (!this.tt) { this.tt = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tt);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.bindTexture(gl.TEXTURE_2D, this.tt);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.tc);
+  // per frame: poses[k] = { dx, dy, sc, sx, a, back } for glyph k (view uv units)
+  pose(fn) { this.poser = fn; }
+  drawLetters(w, h) {
+    if (!this.glyphs || !this.poser || !this.tt) return;
+    const e = this.e, gl = e.gl, u = e.lu, s = this.s;
+    const src = (this.b && this.b.ready && s.mix > .5) ? this.b : this.a;
+    const zoom = src === this.a ? s.zoom : s.zoom2, focus = src === this.a ? s.focus : s.focus2;
+    gl.useProgram(e.lp);
+    gl.vertexAttribPointer(e.lpLoc, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, this.tt);
+    gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, src.d);
+    gl.uniform2f(u.uRes, w, h); gl.uniform2f(u.uSize, ...src.size); gl.uniform2f(u.uFocus, ...focus); gl.uniform2f(u.uPar, ...s.par);
+    gl.uniform1f(u.uZoom, zoom); gl.uniform1f(u.uK, s.k); gl.uniform1f(u.uT, s.textT); gl.uniform1f(u.uDay, s.day);
+    const items = [];
+    this.glyphs.forEach((gph, k) => { const r = this.poser(gph, this.groups[gph.g].n, k); (Array.isArray(r) ? r : [r]).forEach(p => p && items.push({ p, k })); });
+    // draw back-to-front: letters behind the scene first, then those in front
+    items.sort((a, b) => (a.p.z || 0) - (b.p.z || 0));
+    for (const pass of [1, 0]) {
+      gl.uniform1f(u.uShadow, pass);
+      for (const { p, k } of items) {
+        if ((p.a ?? 1) <= .003) continue;
+        const gph = this.glyphs[k], hb = gph.home, sc = p.sc ?? 1;
+        const bw = hb[2] * sc, bh = hb[3] * sc, cx = hb[0] + hb[2] / 2 + (p.dx || 0) + (p.x ?? 0), cy = hb[1] + hb[3] / 2 + (p.dy || 0) + (p.y ?? 0);
+        const off = pass ? [.003 * sc, -.012 * sc] : [0, 0];
+        gl.uniform4f(u.uBox, cx - bw / 2 + off[0], cy - bh / 2 + off[1], bw, bh);
+        gl.uniform4f(u.uGlyph, ...gph.uv); gl.uniform1f(u.uSx, p.sx ?? 1);
+        gl.uniform1f(u.uBack, p.back ?? 1); gl.uniform1f(u.uAl, (p.a ?? 1) * (pass ? (p.sh ?? 1) : 1)); gl.uniform1f(u.uTop, cy);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
+    gl.useProgram(e.pr);
+    gl.vertexAttribPointer(e.loc, 2, gl.FLOAT, false, 0, 0);
   }
   draw() {
     if (!this.a.ready || this.s.alpha <= .001) return;
@@ -257,13 +307,14 @@ class View {
     gl.uniform2f(u.uRes, w, h); gl.uniform2f(u.uSize, ...this.a.size); gl.uniform2f(u.uSize2, ...b.size);
     gl.uniform1f(u.uZoom, s.zoom); gl.uniform1f(u.uZoom2, s.zoom2); gl.uniform2f(u.uFocus, ...s.focus); gl.uniform2f(u.uFocus2, ...s.focus2);
     gl.uniform1f(u.uMix, this.b && this.b.ready ? s.mix : 0); gl.uniform2f(u.uPar, ...s.par); gl.uniform1f(u.uK, s.k); gl.uniform1f(u.uDay, s.day);
-    gl.uniform1f(u.uTextOn, this.tt ? s.textOn : 0); gl.uniform1f(u.uTextT, s.textT); gl.uniform1f(u.uTextY, s.textY);
+    gl.uniform1f(u.uTextOn, 0); gl.uniform1f(u.uTextT, s.textT); gl.uniform1f(u.uTextY, s.textY);
     gl.uniform1f(u.uMist, s.mist); gl.uniform2f(u.uMouse, (mouse.x - r.left) / r.width, 1 - (mouse.y - r.top) / r.height);
     gl.uniform1f(u.uTime, e.time); gl.uniform1f(u.uSweep, s.sweep); gl.uniform1f(u.uStars, s.stars); gl.uniform1f(u.uAlpha, s.alpha);
     gl.uniform1f(u.uTilt, s.tilt); gl.uniform1f(u.uYaw, s.yaw); gl.uniform1f(u.uReveal, s.reveal); gl.uniform1f(u.uTN, this.tn || 1); gl.uniform1f(u.uExt, s.ext); gl.uniform1f(u.uPivot, this.pivot || .5);
     gl.uniform1f(u.uFg, e.fg ? 1 : 0);
     gl.uniform1f(u.uBlur, s.blur); gl.uniform1f(u.uArch, s.arch); gl.uniform1f(u.uLine, s.line); gl.uniform1f(u.uDpr, d); gl.uniform1f(u.uLift, s.lift);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    this.drawLetters(w, h);
   }
 }
 

@@ -46,9 +46,12 @@ img{display:block;max-width:100%;height:auto}
 .cursor.big span{opacity:1}
 @media (hover:none){.cursor{display:none}}
 
-/* intro: a veil of mist while the ridge loads */
+/* intro: hollow name in a veil */
 .intro{position:fixed;inset:0;z-index:60;pointer-events:none}
-.intro__veil{position:absolute;inset:0;background:var(--veil)}
+.intro__mask{position:absolute;inset:0;width:100%;height:100%}
+.intro__mask text{font-family:var(--d);font-weight:800;font-stretch:125%;letter-spacing:-.02em}
+.intro__sub{position:absolute;left:0;right:0;bottom:var(--s7);display:flex;justify-content:center;align-items:center;gap:var(--s4);color:var(--ink-2);font-size:14px;opacity:0}
+.intro__sub i{width:40px;height:1px;background:var(--line-i)}
 .intro__pct{position:absolute;right:var(--pad);bottom:var(--s6);font:500 13px/1 var(--s);color:var(--ink-2)}
 /* nav */
 .nav{position:fixed;inset:0 0 auto;z-index:50;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:var(--s5);padding:var(--s5) var(--pad);opacity:0;transition:color .6s}
@@ -151,9 +154,9 @@ img{display:block;max-width:100%;height:auto}
 .book__row{border:0;margin:0;padding:0;display:grid;gap:var(--s2)}
 .book__row legend{padding:0;margin-bottom:var(--s2);font-size:12px;color:var(--mute)}
 .chips{display:flex;gap:var(--s2);flex-wrap:wrap}
-.book__fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--s2)}
-.book__fields label{display:grid;gap:var(--s1);font-size:12px;color:var(--mute)}
-.book__fields input{height:44px;padding:0 var(--s3);border:0;border-radius:12px;background:var(--glass-i);color:var(--ivory);font:400 15px var(--s);box-shadow:inset 0 0 0 1px var(--line);outline:0;transition:box-shadow .3s}
+.book__fields{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s3)}
+.book__fields label{display:grid;gap:var(--s2);font-size:12px;color:var(--mute)}
+.book__fields input{width:100%;min-width:0;height:48px;padding:0 var(--s4);border:0;border-radius:12px;background:var(--glass-i);color:var(--ivory);font:400 15px var(--s);box-shadow:inset 0 0 0 1px var(--line);outline:0;transition:box-shadow .3s}
 .book__fields input::placeholder{color:var(--mute)}
 .book__fields input:focus{box-shadow:inset 0 0 0 1.5px var(--brass)}
 .book__err{color:var(--gold-1);font-size:13px}
@@ -188,7 +191,6 @@ img{display:block;max-width:100%;height:auto}
   .plan__in{grid-template-columns:minmax(0,1fr)}
   .peek{display:none}
   .book{left:var(--pad);right:var(--pad);width:auto;padding:var(--s5);bottom:var(--s4);gap:var(--s3)}
-  .book__fields{grid-template-columns:minmax(0,1fr)}
   .book__s{display:none}
   .float{left:var(--pad);right:var(--pad);justify-content:space-between}
 }
